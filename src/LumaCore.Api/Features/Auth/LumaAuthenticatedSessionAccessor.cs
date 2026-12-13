@@ -4,6 +4,7 @@
 
 using System.Globalization;
 using System.Security.Claims;
+using LumaCore.Api.Contracts.Auth;
 
 namespace LumaCore.Api.Features.Auth;
 
