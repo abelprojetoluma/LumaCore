@@ -37,7 +37,7 @@ public sealed class LumaMemoryAccessFactory
     /// Creates access to one private conversation. Account identity comes exclusively
     /// from the validated server-side session; callers cannot choose another principal.
     /// </summary>
-    public async Task<AuthorizedLumaMemoryAccess> CreatePrivateConversationAsync(
+    public async Task<LumaPrivateConversationMemory> CreatePrivateConversationAsync(
         Guid requestedFamilyPublicId,
         string conversationId,
         CancellationToken cancellationToken = default)
@@ -71,7 +71,8 @@ public sealed class LumaMemoryAccessFactory
             session.ExpiresAtUtc);
 
         var scope = LumaMemoryScope.PrivateConversation(context, conversationId);
-        return new AuthorizedLumaMemoryAccess(_store, context, _authorization);
+        var access = new AuthorizedLumaMemoryAccess(_store, context, _authorization);
+        return new LumaPrivateConversationMemory(access, scope);
     }
 }
 
@@ -138,4 +139,32 @@ public sealed class LumaMemoryAuthorizationProvider : ILumaMemoryAuthorizationPr
             membership.AccountPublicId == accountPublicId &&
             membership.FamilyPublicId == familyPublicId;
     }
+}
+
+
+/// <summary>
+/// Conversation-bound facade. The caller receives operations for exactly the
+/// conversation selected by the trusted factory, not a caller-constructed scope.
+/// </summary>
+public sealed class LumaPrivateConversationMemory
+{
+    private readonly AuthorizedLumaMemoryAccess _access;
+    private readonly LumaMemoryScope _scope;
+
+    internal LumaPrivateConversationMemory(
+        AuthorizedLumaMemoryAccess access,
+        LumaMemoryScope scope)
+    {
+        _access = access ?? throw new ArgumentNullException(nameof(access));
+        _scope = scope ?? throw new ArgumentNullException(nameof(scope));
+    }
+
+    public Task<IReadOnlyList<LumaMessage>> ReadAsync(CancellationToken cancellationToken = default) =>
+        _access.ReadAsync(_scope, cancellationToken);
+
+    public Task AppendAsync(LumaMessage message, CancellationToken cancellationToken = default) =>
+        _access.AppendAsync(_scope, message, cancellationToken);
+
+    public Task DeleteAsync(CancellationToken cancellationToken = default) =>
+        _access.DeleteAsync(_scope, cancellationToken);
 }
