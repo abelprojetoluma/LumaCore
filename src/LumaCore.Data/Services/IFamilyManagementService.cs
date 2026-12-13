@@ -17,6 +17,12 @@ public interface IFamilyManagementService
     /// <summary>Revokes a member while preserving the single active owner invariant.</summary>
     Task<bool> RevokeMemberAsync(Guid familyPublicId, Guid actorAccountPublicId, Guid targetAccountPublicId, CancellationToken cancellationToken = default);
 
+    /// <summary>Suspends an active member without deleting its membership history.</summary>
+    Task<bool> SuspendMemberAsync(Guid familyPublicId, Guid actorAccountPublicId, Guid targetAccountPublicId, CancellationToken cancellationToken = default);
+
+    /// <summary>Reactivates a suspended member through an audited transition.</summary>
+    Task<bool> RestoreMemberAsync(Guid familyPublicId, Guid actorAccountPublicId, Guid targetAccountPublicId, CancellationToken cancellationToken = default);
+
     /// <summary>Transfers ownership atomically to another active member.</summary>
     Task<bool> TransferOwnershipAsync(Guid familyPublicId, Guid currentOwnerAccountPublicId, Guid newOwnerAccountPublicId, CancellationToken cancellationToken = default);
 }
