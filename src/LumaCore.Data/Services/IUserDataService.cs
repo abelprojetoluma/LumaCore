@@ -35,6 +35,16 @@ public interface IUserDataService
 	/// </exception>
 	Task<UserEntity?> GetUserByUsernameAsync(string username, CancellationToken cancellationToken = default);
 
+	/// <summary>Loads authentication data, including assigned roles, without using a projection that omits role relationships.</summary>
+	Task<UserEntity?> GetUserForAuthenticationAsync(string username, CancellationToken cancellationToken = default);
+
+	/// <summary>Records a successful login and optionally replaces an outdated password hash.</summary>
+	Task<bool> RecordSuccessfulLoginAsync(
+		UserId userId,
+		DateTime utcNow,
+		string? replacementPasswordHash = null,
+		CancellationToken cancellationToken = default);
+
 	#endregion
 
 	#region Projection APIs
