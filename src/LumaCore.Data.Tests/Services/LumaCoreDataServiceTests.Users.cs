@@ -1449,6 +1449,64 @@ public sealed partial class LumaCoreDataServiceTests
 			Assert.Equal(fixedNow, reloaded.RedactedAtUtc);
 		}
 
+
+		[Fact]
+		public async Task AuthenticationLookupLoadsPersistentRolesAndRecordsSuccessfulLogin()
+		{
+			DateTime createdAt = new(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
+			var participant = new ParticipantEntity
+			{
+				PublicId = Guid.NewGuid(),
+				DisplayName = "Authentication test",
+				CreatedAtUtc = createdAt
+			};
+			var role = new RoleEntity
+			{
+				PublicId = Guid.NewGuid(),
+				Name = "family-user",
+				CreatedAtUtc = createdAt
+			};
+			var user = new UserEntity
+			{
+				Participant = participant,
+				Username = "alice",
+				UsernameNormalized = "ALICE",
+				PasswordHash = "old-hash",
+				CreatedAtUtc = createdAt
+			};
+			user.UserRoles.Add(new UserRoleEntity
+			{
+				User = user,
+				Role = role,
+				AssignedAtUtc = createdAt
+			});
+
+			Fixture.DbContext.Users.Add(user);
+			await Fixture.DbContext.SaveChangesAsync();
+
+			LumaCoreDataService service = LumaCoreDataServiceFactory.Create(Fixture.DbContext);
+			UserEntity? authenticationUser = await service.GetUserForAuthenticationAsync("  alice  ");
+
+			Assert.NotNull(authenticationUser);
+			Assert.Equal(user.Id, authenticationUser.Id);
+			Assert.Equal("alice", authenticationUser.Username);
+			Assert.Equal("family-user", Assert.Single(authenticationUser.UserRoles).Role!.Name);
+
+			DateTime loginAt = new(2026, 12, 13, 12, 0, 0, DateTimeKind.Utc);
+			bool recorded = await service.RecordSuccessfulLoginAsync(
+				user.Id,
+				loginAt,
+				replacementPasswordHash: "new-hash");
+
+			Assert.True(recorded);
+			UserEntity? persisted = await Fixture.DbContext.Users
+				.AsNoTracking()
+				.FirstOrDefaultAsync(candidate => candidate.Id == user.Id);
+			Assert.NotNull(persisted);
+			Assert.Equal(loginAt, persisted.LastLoginAtUtc);
+			Assert.Equal("new-hash", persisted.PasswordHash);
+		}
+
 		#endregion
 	}
 }
