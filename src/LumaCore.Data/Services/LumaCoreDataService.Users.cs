@@ -53,6 +53,23 @@ public sealed partial class LumaCoreDataService
 			.FirstOrDefaultAsync(u => u.UsernameNormalized == normalized, cancellationToken);
 	}
 
+	/// <inheritdoc/>
+	public Task<UserEntity?> GetUserForAuthenticationAsync(
+		string username,
+		CancellationToken cancellationToken = default)
+	{
+		Guard.ThrowIfNullOrEmptyOrTooLong(username, EntityLimits.UsernameMaxLength, out username);
+		string normalized = NormalizeUsername(username);
+
+		// Authentication requires the current role assignments; do not use the compiled
+		// username projection because it intentionally omits navigation data.
+		return mDbContext.Users
+			.AsNoTracking()
+			.Include(u => u.UserRoles)
+				.ThenInclude(ur => ur.Role)
+			.FirstOrDefaultAsync(u => u.UsernameNormalized == normalized, cancellationToken);
+	}
+
 	#endregion
 
 	#region Projection APIs
@@ -347,6 +364,40 @@ public sealed partial class LumaCoreDataService
 		{
 			await transaction.DisposeAsync().ConfigureAwait(false);
 		}
+	}
+
+	/// <inheritdoc/>
+	public async Task<bool> RecordSuccessfulLoginAsync(
+		UserId userId,
+		string expectedPasswordHash,
+		DateTime utcNow,
+		string? replacementPasswordHash = null,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(userId.Value);
+		Guard.ThrowIfNullOrEmptyOrTooLong(expectedPasswordHash, EntityLimits.PasswordHashMaxLength, out expectedPasswordHash);
+		if (utcNow.Kind != DateTimeKind.Utc)
+			throw new ArgumentException("Login timestamp must be UTC.", nameof(utcNow));
+		if (replacementPasswordHash is not null)
+			Guard.ThrowIfNullOrEmptyOrTooLong(replacementPasswordHash, EntityLimits.PasswordHashMaxLength, out replacementPasswordHash);
+
+		// Compare the hash that was actually verified in the same database write that
+		// records login. A concurrent password reset/change therefore wins and cannot
+		// be overwritten by a stale verification or stale rehash.
+		int affected = await mDbContext.Users
+			.Where(u => u.Id == userId && u.PasswordHash == expectedPasswordHash)
+			.ExecuteUpdateAsync(
+				setters =>
+				{
+					var update = setters.SetProperty(u => u.LastLoginAtUtc, (DateTime?)utcNow);
+					return replacementPasswordHash is null
+						? update
+						: update.SetProperty(u => u.PasswordHash, replacementPasswordHash);
+				},
+				cancellationToken)
+			.ConfigureAwait(false);
+
+		return affected == 1;
 	}
 
 	/// <inheritdoc/>

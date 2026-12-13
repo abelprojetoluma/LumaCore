@@ -171,7 +171,7 @@ static class EndpointMapping
 					}
 
 					// Issue a signed JWT that the client can present in subsequent API calls.
-					string token = tokenFactory.CreateToken(user.Username, claims);
+					string token = tokenFactory.CreateToken(user.Subject, claims);
 
 					// Set an HttpOnly cookie for browser clients so the token is not accessible
 					// to JavaScript (XSS mitigation). API clients ignore the cookie and use the

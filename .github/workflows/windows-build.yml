@@ -2,9 +2,9 @@ name: LumaCore Windows CI
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "integration/**" ]
   pull_request:
-    branches: [ "main", "patch-2" ]
+    branches: [ "main", "patch-2", "integration/**" ]
 
 permissions:
   contents: read

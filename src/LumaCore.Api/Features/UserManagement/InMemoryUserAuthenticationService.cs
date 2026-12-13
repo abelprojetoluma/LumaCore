@@ -49,6 +49,6 @@ sealed class InMemoryUserAuthenticationService : IUserAuthenticationService
 			return Task.FromResult<AuthenticatedUser?>(null);
 		}
 
-		return Task.FromResult<AuthenticatedUser?>(new AuthenticatedUser(trimmed, user.Roles));
+		return Task.FromResult<AuthenticatedUser?>(new AuthenticatedUser(trimmed, trimmed, user.Roles));
 	}
 }

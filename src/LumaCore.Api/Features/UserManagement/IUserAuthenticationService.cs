@@ -14,9 +14,8 @@ namespace LumaCore.Api.Features.UserManagement;
 ///     <see cref="AuthenticatedUser"/> — it never inspects raw credentials itself.
 ///     </para>
 ///     <para>
-///     The current production implementation (<see cref="InMemoryUserAuthenticationService"/>) is seeded with
-///     a single bootstrap account at startup. Once persistent user management is available, a database-backed
-///     implementation will replace it without requiring changes to the authentication endpoints.
+///     Production uses <see cref="PersistentUserAuthenticationService"/> backed by the database user store.
+///     The in-memory implementation exists only for isolated tests and must never be registered in production.
 ///     </para>
 /// </remarks>
 interface IUserAuthenticationService
