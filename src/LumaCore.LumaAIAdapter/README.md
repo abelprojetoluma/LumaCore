@@ -28,6 +28,9 @@ The token must have `read:packages` access to the private package. Do not commit
 
 - No family-shared resource access until grant/revoke entities, audited lifecycle, and tests exist.
 - No API endpoints are exposed by this library.
-- The store implementation is injected by the trusted host. Do not use the in-memory store
-  as durable production storage; select and validate a persistent implementation separately.
+- The adapter supports the versioned Luma.AI SQLite store for a single application host. Enable it with
+  `services.AddLumaAIAdapter(configuration)` and set `LumaAI:Memory:DatabasePath` to a durable,
+  writable location. The path is mandatory; no default production location is assumed.
+- For a multi-host deployment, do not share a local SQLite file across hosts. A coordinated store
+  and synchronization design must be implemented and tested before horizontal scaling.
 - Device trust and encryption-at-rest are not claimed by this adapter.
