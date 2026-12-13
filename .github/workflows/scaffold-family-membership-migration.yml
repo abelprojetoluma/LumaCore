@@ -52,6 +52,9 @@ jobs:
             --context LumaCoreDbContext \
             --output-dir Migrations
 
+      - name: Restore solution
+        run: dotnet restore LumaCore.sln
+
       - name: Validate generated migration
         run: dotnet test LumaCore.sln --configuration Release --no-restore
 
