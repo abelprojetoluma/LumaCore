@@ -146,7 +146,7 @@ public sealed class LumaMemoryAuthorizationProvider : ILumaMemoryAuthorizationPr
 /// Conversation-bound facade. The caller receives operations for exactly the
 /// conversation selected by the trusted factory, not a caller-constructed scope.
 /// </summary>
-public sealed class LumaPrivateConversationMemory
+public sealed class LumaPrivateConversationMemory : ILumaConversationMemory
 {
     private readonly AuthorizedLumaMemoryAccess _access;
     private readonly LumaMemoryScope _scope;
