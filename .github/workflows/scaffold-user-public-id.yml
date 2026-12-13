@@ -19,6 +19,8 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
+      - name: Restore dependencies
+        run: dotnet restore LumaCore.sln
       - name: Scaffold EF Core migration
         run: |
           dotnet tool install --global dotnet-ef --version 10.0.5
