@@ -2,51 +2,42 @@
 // SPDX-License-Identifier: MIT
 // Project: https://github.com/LumaCoreTech/LumaCore
 
-using LumaCore.Definitions;
+using LumaCore.Core.Cryptography;
+
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace LumaCore.Api.Features.UserManagement;
 
-/// <summary>
-/// Provides extension methods for registering user management services with the dependency injection container.
-/// </summary>
+/// <summary>Registers persistent account authentication services.</summary>
 static class ServiceRegistration
 {
-	/// <summary>
-	/// Registers user management services using the <see cref="WebApplicationBuilder"/> facade.
-	/// </summary>
-	/// <param name="builder">The web application builder.</param>
-	/// <returns>The modified application builder.</returns>
-	/// <remarks>
-	/// This is a convenience wrapper that forwards to <see cref="AddUserManagementFeatureCore"/>.
-	/// </remarks>
-	public static WebApplicationBuilder AddUserManagementFeature(this WebApplicationBuilder builder)
-	{
-		builder.Services.AddUserManagementFeatureCore();
-		return builder;
-	}
+    public static WebApplicationBuilder AddUserManagementFeature(this WebApplicationBuilder builder)
+    {
+        builder.Services.AddUserManagementFeatureCore(builder.Configuration);
+        return builder;
+    }
 
-	/// <summary>
-	/// Registers user management services using the underlying <see cref="IServiceCollection"/>.
-	/// </summary>
-	/// <param name="services">The service collection to register services with.</param>
-	/// <returns>The original <see cref="IServiceCollection"/> for fluent chaining.</returns>
-	/// <remarks>
-	///     <para>
-	///     This method registers an <see cref="InMemoryUserAuthenticationService"/> seeded with a single
-	///     bootstrap administrator account (<c>admin</c> / <c>changeme</c>). Once a persistent user store
-	///     is available, the registration will switch to a database-backed implementation.
-	///     </para>
-	///     <para>
-	///     It is factored to operate on <see cref="IServiceCollection"/> so that it can be reused in
-	///     integration tests and other hosting scenarios.
-	///     </para>
-	/// </remarks>
-	public static IServiceCollection AddUserManagementFeatureCore(this IServiceCollection services)
-	{
-		var userService = new InMemoryUserAuthenticationService();
-		userService.AddUser("admin", "changeme", RoleDefinitions.Admin.Name);
-		services.AddSingleton<IUserAuthenticationService>(userService);
+    public static IServiceCollection AddUserManagementFeatureCore(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
 
-		return services;
-	}
+        services.AddOptions<PasswordHashingOptions>()
+            .BindConfiguration(PasswordHashingOptions.SectionName)
+            .Validate(
+                options => options.Iterations >= PasswordHashingOptions.MinAllowedIterations &&
+                           options.Iterations <= PasswordHashingOptions.MaxAllowedIterations,
+                $"Password hashing iterations must be between {PasswordHashingOptions.MinAllowedIterations} and {PasswordHashingOptions.MaxAllowedIterations}.")
+            .ValidateOnStart();
+
+        services.TryAddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
+        services.TryAddSingleton<TimeProvider>(_ => TimeProvider.System);
+
+        // The persistent data feature is registered before user management in Program.Services.
+        // There is deliberately no built-in account or default password.
+        services.AddScoped<IUserAuthenticationService, PersistentUserAuthenticationService>();
+        return services;
+    }
 }
