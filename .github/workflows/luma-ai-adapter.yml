@@ -4,12 +4,14 @@ on:
   pull_request:
     paths:
       - "src/LumaCore.LumaAIAdapter/**"
+      - "src/LumaCore.LumaAIAdapter.Tests/**"
       - ".github/workflows/luma-ai-adapter.yml"
   push:
     branches:
       - "integration/luma-ai-trusted-adapter"
     paths:
       - "src/LumaCore.LumaAIAdapter/**"
+      - "src/LumaCore.LumaAIAdapter.Tests/**"
       - ".github/workflows/luma-ai-adapter.yml"
   workflow_dispatch:
 
@@ -54,6 +56,9 @@ jobs:
         run: |
           dotnet restore src/LumaCore.LumaAIAdapter/LumaCore.LumaAIAdapter.csproj
           dotnet build src/LumaCore.LumaAIAdapter/LumaCore.LumaAIAdapter.csproj --configuration Release --no-restore
+
+      - name: Run adapter authorization tests
+        run: dotnet test src/LumaCore.LumaAIAdapter.Tests/LumaCore.LumaAIAdapter.Tests.csproj --configuration Release
 
       - name: Run LumaCore regression tests
         run: dotnet test LumaCore.sln --configuration Release
