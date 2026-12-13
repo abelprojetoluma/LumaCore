@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>LumaCore.LumaAIAdapter</AssemblyName>
+    <RootNamespace>LumaCore.LumaAIAdapter</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\LumaCore.Api.Contracts\LumaCore.Api.Contracts.csproj" />
+    <ProjectReference Include="..\LumaCore.Data\LumaCore.Data.csproj" />
+    <PackageReference Include="Luma.AI.Core" Version="2.0.0-preview.1" />
+  </ItemGroup>
+</Project>
