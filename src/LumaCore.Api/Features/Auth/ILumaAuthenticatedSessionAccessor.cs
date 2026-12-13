@@ -24,8 +24,10 @@ public interface ILumaAuthenticatedSessionAccessor
 
 /// <summary>
 /// Immutable metadata extracted from the current, validated access token.
+/// The subject must not be treated as a family/member ID unless the identity provider
+/// explicitly guarantees that it is a stable, immutable account identifier.
 /// </summary>
-/// <param name="Subject">Canonical authenticated subject.</param>
+/// <param name="Subject">Subject claim from the validated JWT. It is not guaranteed to be a durable account identifier.</param>
 /// <param name="TokenId">Unique JWT identifier (jti).</param>
 /// <param name="ExpiresAtUtc">Natural token expiration in UTC.</param>
 /// <param name="Roles">Roles present in the validated principal.</param>
