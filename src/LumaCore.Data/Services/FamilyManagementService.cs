@@ -23,7 +23,7 @@ public sealed class FamilyManagementService : IFamilyManagementService
     public async Task<Guid> CreateFamilyAsync(Guid ownerAccountPublicId, string name, CancellationToken cancellationToken = default)
     {
         if (ownerAccountPublicId == Guid.Empty) throw new ArgumentException("A valid account identity is required.", nameof(ownerAccountPublicId));
-        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 120) throw new ArgumentException("Family name must contain 1–120 characters.", nameof(name));
+        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > LumaCore.Definitions.EntityLimits.FamilyNameMaxLength) throw new ArgumentException("Family name must contain 1–120 characters.", nameof(name));
 
         await using IDbContextTransaction tx = await mDbContext.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         var owner = await mDbContext.Users.SingleOrDefaultAsync(u => u.PublicId == ownerAccountPublicId, cancellationToken).ConfigureAwait(false)
