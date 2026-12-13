@@ -70,7 +70,7 @@ public sealed class PasswordHashingOptionsTests
 	}
 
 	/// <summary>
-	/// Verifies that the minimum permitted iteration count (100,000) passes validation — boundary case.
+	/// Verifies that the minimum permitted iteration count (220,000) passes validation — boundary case.
 	/// </summary>
 	[Fact]
 	public void Validate_Iterations_WhenAtMinimum_Succeeds()
