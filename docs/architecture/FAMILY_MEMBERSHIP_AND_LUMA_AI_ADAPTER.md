@@ -86,6 +86,29 @@ Create a server-only adapter project referencing LumaCore.Data and the Luma.AI c
 
 If the adapter cannot prove the identity-to-account-to-membership chain, it must deny by default.
 
+## 5.1 Cross-repository build dependency and session contract
+
+The adapter must not reference the ASP.NET Web API project. The current `ILumaAuthenticatedSessionAccessor` and `LumaAuthenticatedSession` declarations live in `LumaCore.Api`; move these contract types to `LumaCore.Api.Contracts` and leave only the HTTP implementation in `LumaCore.Api`. The API host may reference the adapter, but the adapter must not reference the API host, avoiding a project-reference cycle.
+
+Luma.AI is maintained in a separate repository. Before creating the adapter project, choose and automate one reproducible dependency strategy for `Luma.AI.Core`:
+- preferred: publish versioned `Luma.AI.Core` packages to a configured package feed and pin the exact package version in LumaCore CI; or
+- alternative: add the Luma.AI repository as a git submodule pinned to a reviewed commit and build its project from source.
+
+Do not copy the Luma.AI source files into LumaCore or reference a floating branch. The adapter assembly name must remain exactly `LumaCore.LumaAIAdapter`, matching the friend-assembly declaration in Luma.AI.Core that permits access to the internal host-authorized context and scope factories.
+
+Use canonical `Guid.ToString("D")` account and family public identifiers for `LumaExecutionContext.PrincipalId` and `FamilyId`; use the validated token `jti` for `SessionId`. The adapter resolves those identifiers from the trusted session and current database membership on every operation.
+
+Until a separate, persisted sharing-grant model exists, authorize only `PrivateConversation` scopes for an active member whose principal matches the authenticated account. Deny `FamilySharedResource` operations by default; membership alone must not imply permission to access family-shared resources.
+
+## 5.2 Membership lifecycle and ownership invariants
+
+- The unique `(FamilyId, UserId)` row is the single membership record for that account/family pair. Re-inviting a revoked member reuses that row through an audited transition back to `Invited`; it does not create a second row.
+- Allowed transitions are explicit: `Invited → Active`, `Active → Suspended`, `Suspended → Active`, and any non-revoked state to `Revoked`. Re-entry after revocation requires a new invitation and an audited `Revoked → Invited` transition.
+- Every family has exactly one active `Owner`. Creation creates the family and its initial owner membership atomically. Ownership transfer changes the old and new owner in one transaction and writes audit events.
+- The last active owner cannot be suspended, revoked, or deleted. Ownership must be transferred or the family explicitly dissolved first.
+- Audit events retain actor/target public account identifiers as immutable snapshots rather than relying on account foreign keys that could disappear during account deletion.
+- Account deletion must be blocked while the account owns a family or has family memberships that have not completed the audited leave/transfer/dissolution workflow.
+
 ## 6. Required tests
 
 ### Identity and session
