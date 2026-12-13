@@ -384,18 +384,18 @@ public sealed partial class LumaCoreDataService
 		// Compare the hash that was actually verified in the same database write that
 		// records login. A concurrent password reset/change therefore wins and cannot
 		// be overwritten by a stale verification or stale rehash.
-		int affected = await mDbContext.Users
-			.Where(u => u.Id == userId && u.PasswordHash == expectedPasswordHash)
-			.ExecuteUpdateAsync(
-				setters =>
-				{
-					var update = setters.SetProperty(u => u.LastLoginAtUtc, (DateTime?)utcNow);
-					return replacementPasswordHash is null
-						? update
-						: update.SetProperty(u => u.PasswordHash, replacementPasswordHash);
-				},
-				cancellationToken)
-			.ConfigureAwait(false);
+		IQueryable<UserEntity> verifiedUser = mDbContext.Users
+			.Where(u => u.Id == userId && u.PasswordHash == expectedPasswordHash);
+
+		int affected = replacementPasswordHash is null
+			? await verifiedUser.ExecuteUpdateAsync(
+				setters => setters.SetProperty(u => u.LastLoginAtUtc, (DateTime?)utcNow),
+				cancellationToken).ConfigureAwait(false)
+			: await verifiedUser.ExecuteUpdateAsync(
+				setters => setters
+					.SetProperty(u => u.LastLoginAtUtc, (DateTime?)utcNow)
+					.SetProperty(u => u.PasswordHash, replacementPasswordHash),
+				cancellationToken).ConfigureAwait(false);
 
 		return affected == 1;
 	}
