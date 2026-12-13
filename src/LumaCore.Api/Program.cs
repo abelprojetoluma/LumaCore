@@ -29,7 +29,12 @@ public static partial class Program
 		// When running under GetDocument.Insider (MSBuild OpenAPI generation),
 		// force Development environment to use fallback configuration values.
 		// Production mode requires secrets (JWT keys, etc.) not available during build.
-		bool isDocumentGeneration = Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
+		bool isDocumentGeneration =
+				Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider" ||
+				string.Equals(
+					Environment.GetEnvironmentVariable("DOTNET_GENERATE_ASPNETCORE_OPENAPI"),
+					"true",
+					StringComparison.OrdinalIgnoreCase);
 		if (isDocumentGeneration)
 		{
 			Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Development");
