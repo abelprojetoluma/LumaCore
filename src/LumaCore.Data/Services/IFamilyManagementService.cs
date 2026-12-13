@@ -23,6 +23,9 @@ public interface IFamilyManagementService
     /// <summary>Reactivates a suspended member through an audited transition.</summary>
     Task<bool> RestoreMemberAsync(Guid familyPublicId, Guid actorAccountPublicId, Guid targetAccountPublicId, CancellationToken cancellationToken = default);
 
+    /// <summary>Changes an active member between Member and Administrator; only the active owner may do this.</summary>
+    Task<bool> SetMemberRoleAsync(Guid familyPublicId, Guid ownerAccountPublicId, Guid targetAccountPublicId, Entities.FamilyRole newRole, CancellationToken cancellationToken = default);
+
     /// <summary>Transfers ownership atomically to another active member.</summary>
     Task<bool> TransferOwnershipAsync(Guid familyPublicId, Guid currentOwnerAccountPublicId, Guid newOwnerAccountPublicId, CancellationToken cancellationToken = default);
 }
