@@ -14,6 +14,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -71,6 +72,9 @@ public static class ServiceRegistration
 		// EF Core interceptor that fires on connection state changes. Singleton because a single instance
 		// tracks connectivity across all scoped DbContext instances and signals the monitor service.
 		services.AddSingleton<DatabaseConnectionInterceptor>();
+
+		// Provide a system clock by default; tests/hosts can register a deterministic provider first.
+		services.TryAddSingleton<TimeProvider>(TimeProvider.System);
 
 		// Register the DbContext with provider-specific configuration. The interceptor is added here to ensure
 		// it is active for all DbContext instances, allowing it to detect runtime disconnects and trigger
