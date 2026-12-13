@@ -247,4 +247,7 @@ public class UserEntity
 	///     </para>
 	/// </remarks>
 	public ICollection<UserRoleEntity> UserRoles { get; set; } = [];
+
+	/// <summary>Family memberships associated with this account.</summary>
+	public ICollection<FamilyMembershipEntity> FamilyMemberships { get; set; } = [];
 }
