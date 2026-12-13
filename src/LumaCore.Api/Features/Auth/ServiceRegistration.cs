@@ -205,6 +205,8 @@ static class ServiceRegistration
 		services.AddAuthorization();
 		services.AddSingleton<IJwtTokenFactory, JwtTokenFactory>();
 		services.AddScoped<ITokenRevocationService, TokenRevocationService>();
+		services.AddHttpContextAccessor();
+		services.AddScoped<ILumaAuthenticatedSessionAccessor, LumaAuthenticatedSessionAccessor>();
 
 		return services;
 	}
