@@ -10,13 +10,14 @@ versioned Luma.AI.Core memory contracts.
 - Revalidates the session (including revocation through the session accessor) and membership
   for every read, append, and delete operation.
 - Binds private conversation scopes to the authenticated account and family.
+- Exposes the resulting private conversation facade as `ILumaConversationMemory`, so `LumaIntelligenceEngine` can use the authorized path without accepting caller-selected conversation IDs.
 - Denies family-shared memory and unsupported operations until explicit share grants exist.
 - Does not expose the underlying store or accept client-supplied roles, account IDs, or membership IDs.
 
 ## Package dependency
 
-The project consumes `Luma.AI.Core 2.0.0-preview.1` from GitHub Packages.
-The package is published by the Luma.AI repository workflow
+The project consumes `Luma.AI.Core 2.0.0-preview.2` from GitHub Packages.
+The `2.0.0-preview.2` package must be published from the Luma.AI authorized-memory integration branch after its CI passes. The package is published by the Luma.AI repository workflow
 `.github/workflows/publish-core-package.yml`.
 
 A consumer CI environment must configure a read-only GitHub Packages token as
