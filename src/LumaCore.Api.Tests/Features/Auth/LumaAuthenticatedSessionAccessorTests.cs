@@ -82,6 +82,44 @@ public sealed class LumaAuthenticatedSessionAccessorTests
     }
 
     [Fact]
+    public async Task ReturnsNullWhenExpirationClaimIsMalformed()
+    {
+        var revocation = new RecordingRevocationService();
+        var sut = new LumaAuthenticatedSessionAccessor(
+            CreateContextAccessor(
+                authenticated: true,
+                ("sub", "user"),
+                ("jti", "malformed-exp-token"),
+                ("exp", "not-a-unix-timestamp")),
+            revocation,
+            new FakeTimeProvider(Now));
+
+        Assert.Null(await sut.GetCurrentAsync());
+        Assert.Null(revocation.LastCheckedTokenId);
+    }
+
+    [Fact]
+    public async Task PropagatesRevocationStoreFailureInsteadOfTrustingTheSession()
+    {
+        var failure = new InvalidOperationException("Revocation storage unavailable.");
+        var revocation = new RecordingRevocationService { Failure = failure };
+        var sut = new LumaAuthenticatedSessionAccessor(
+            CreateContextAccessor(
+                authenticated: true,
+                ("sub", "user"),
+                ("jti", "storage-failure-token"),
+                ("exp", Now.AddMinutes(10).ToUnixTimeSeconds().ToString())),
+            revocation,
+            new FakeTimeProvider(Now));
+
+        var thrown = await Assert.ThrowsAsync<InvalidOperationException>(
+            async () => await sut.GetCurrentAsync());
+
+        Assert.Same(failure, thrown);
+        Assert.Equal("storage-failure-token", revocation.LastCheckedTokenId);
+    }
+
+    [Fact]
     public async Task ReturnsNullWhenTokenHasBeenRevoked()
     {
         var revocation = new RecordingRevocationService { IsRevoked = true };
@@ -112,13 +150,16 @@ public sealed class LumaAuthenticatedSessionAccessorTests
     private sealed class RecordingRevocationService : ITokenRevocationService
     {
         public bool IsRevoked { get; init; }
+        public Exception? Failure { get; init; }
         public string? LastCheckedTokenId { get; private set; }
 
         public Task<bool> IsRevokedAsync(string jti, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             LastCheckedTokenId = jti;
-            return Task.FromResult(IsRevoked);
+            return Failure is null
+                ? Task.FromResult(IsRevoked)
+                : Task.FromException<bool>(Failure);
         }
 
         public Task<bool> RevokeAsync(
