@@ -5,6 +5,7 @@
 using LumaCore.Core.Cryptography;
 
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Configuration;
 
 namespace LumaCore.Api.Features.UserManagement;
 
@@ -16,6 +17,9 @@ static class ServiceRegistration
         builder.Services.AddUserManagementFeatureCore(builder.Configuration);
         return builder;
     }
+
+    public static IServiceCollection AddUserManagementFeatureCore(this IServiceCollection services) =>
+        AddUserManagementFeatureCore(services, new ConfigurationBuilder().Build());
 
     public static IServiceCollection AddUserManagementFeatureCore(
         this IServiceCollection services,
