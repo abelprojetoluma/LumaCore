@@ -57,6 +57,9 @@ public sealed partial class DatabaseInitializerTests
 	/// </summary>
 	private const string FourthMigrationId = "20260411201732_AddResources";
 
+	/// <summary>The fifth migration (opaque account public identifiers).</summary>
+	private const string FifthMigrationId = "20261213165732_AddUserPublicId";
+
 	/// <summary>
 	/// All migration IDs in chronological order.
 	/// Update this array when adding new migrations.
@@ -67,7 +70,8 @@ public sealed partial class DatabaseInitializerTests
 		FirstMigrationId,
 		SecondMigrationId,
 		ThirdMigrationId,
-		FourthMigrationId
+		FourthMigrationId,
+		FifthMigrationId
 	];
 
 	/// <summary>

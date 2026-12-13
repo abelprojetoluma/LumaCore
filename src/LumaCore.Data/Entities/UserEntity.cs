@@ -70,7 +70,13 @@ public class UserEntity
 	/// </remarks>
 	public UserId Id { get; set; }
 
-	// --- 2. Public identifier (none) ---
+	/// <summary>
+	/// Gets or sets the stable opaque public identifier for this account. It is the JWT subject;
+	/// it is deliberately distinct from the internal UserId and Participant.PublicId.
+	/// </summary>
+	public Guid PublicId { get; set; } = Guid.NewGuid();
+
+	// --- 2. Public identifier ---
 
 	// --- 3. Foreign keys + Navigation properties ---
 

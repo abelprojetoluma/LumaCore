@@ -1181,7 +1181,7 @@ public sealed partial class DatabaseInitializerTests
 				await harness.Sut.WriteRestoreCheckpointAsync(
 					dbContext,
 					shuttleId,
-					FourthMigrationId,
+					FifthMigrationId,
 					CancellationToken.None);
 			}
 			finally
@@ -1812,19 +1812,40 @@ public sealed partial class DatabaseInitializerTests
 				seedCtx.Participants.Add(participant);
 				await seedCtx.SaveChangesAsync();
 
-				seedCtx.Users.Add(
-					new UserEntity
-					{
-						ParticipantId = participant.Id,
-						CreatedAtUtc = seedCreatedAtUtc,
-						Username = "restore-test",
-						UsernameNormalized = "RESTORE-TEST",
-						PasswordHash = "$2a$11$fakehashfortest",
-						Email = "restore-test@example.com",
-						LastLoginAtUtc = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc),
-						LastTokenRefreshAtUtc = new DateTime(2026, 1, 1, 13, 0, 0, DateTimeKind.Utc)
-					});
-				await seedCtx.SaveChangesAsync();
+				// This database intentionally has only the first migration applied. Insert using
+				// the legacy table shape because the current EF model already includes User.PublicId.
+				string provider = seedCtx.Database.ProviderName!;
+				string insertUserSql = provider switch
+				{
+					"Microsoft.EntityFrameworkCore.Sqlite" or "Npgsql.EntityFrameworkCore.PostgreSQL" =>
+						"""
+						INSERT INTO "Users"
+							("ParticipantId", "CreatedAtUtc", "LastLoginAtUtc", "LastTokenRefreshAtUtc",
+							 "Username", "UsernameNormalized", "PasswordHash", "Email")
+						VALUES
+							({0}, {1}, {2}, {3}, {4}, {5}, {6}, {7});
+						""",
+					"Microsoft.EntityFrameworkCore.SqlServer" =>
+						"""
+						INSERT INTO [Users]
+							([ParticipantId], [CreatedAtUtc], [LastLoginAtUtc], [LastTokenRefreshAtUtc],
+							 [Username], [UsernameNormalized], [PasswordHash], [Email])
+						VALUES
+							({0}, {1}, {2}, {3}, {4}, {5}, {6}, {7});
+						""",
+					_ => throw new NotSupportedException($"Unsupported provider: {provider}")
+				};
+
+				await seedCtx.Database.ExecuteSqlRawAsync(
+					insertUserSql,
+					participant.Id.Value,
+					seedCreatedAtUtc,
+					new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc),
+					new DateTime(2026, 1, 1, 13, 0, 0, DateTimeKind.Utc),
+					"restore-test",
+					"RESTORE-TEST",
+					"$2a$11$fakehashfortest",
+					"restore-test@example.com");
 			}
 			finally
 			{
@@ -1858,29 +1879,54 @@ public sealed partial class DatabaseInitializerTests
 			(AsyncServiceScope verifyScope, LumaCoreDbContext verifyCtx) = harness.CreateScopedDbContext();
 			try
 			{
-				UserEntity? restoredUser = await verifyCtx.Users
-					                           .Include(u => u.Participant)
-					                           .FirstOrDefaultAsync(u => u.Username == "restore-test");
+				// The restored database is deliberately back at the first migration, so query
+				// its legacy schema directly instead of using the current EF model (which knows
+				// about the not-yet-applied User.PublicId column).
+				await verifyCtx.Database.OpenConnectionAsync();
+				DbConnection connection = verifyCtx.Database.GetDbConnection();
+				await using DbCommand command = connection.CreateCommand();
+				command.CommandText = verifyCtx.Database.ProviderName switch
+				{
+					"Microsoft.EntityFrameworkCore.Sqlite" or "Npgsql.EntityFrameworkCore.PostgreSQL" =>
+						"""
+						SELECT u."Username", u."UsernameNormalized", u."PasswordHash", u."Email",
+						       u."LastLoginAtUtc", u."LastTokenRefreshAtUtc",
+						       p."PublicId", p."DisplayName", p."CreatedAtUtc"
+						FROM "Users" AS u
+						INNER JOIN "Participants" AS p ON p."Id" = u."ParticipantId"
+						WHERE u."Username" = @username;
+						""",
+					"Microsoft.EntityFrameworkCore.SqlServer" =>
+						"""
+						SELECT u.[Username], u.[UsernameNormalized], u.[PasswordHash], u.[Email],
+						       u.[LastLoginAtUtc], u.[LastTokenRefreshAtUtc],
+						       p.[PublicId], p.[DisplayName], p.[CreatedAtUtc]
+						FROM [Users] AS u
+						INNER JOIN [Participants] AS p ON p.[Id] = u.[ParticipantId]
+						WHERE u.[Username] = @username;
+						""",
+					var provider => throw new NotSupportedException($"Unsupported provider: {provider}")
+				};
+				DbParameter usernameParameter = command.CreateParameter();
+				usernameParameter.ParameterName = "@username";
+				usernameParameter.Value = "restore-test";
+				command.Parameters.Add(usernameParameter);
 
-				Assert.NotNull(restoredUser);
+				await using DbDataReader reader = await command.ExecuteReaderAsync();
+				Assert.True(await reader.ReadAsync(), "Restored legacy user row was not found.");
 
 				// User scalar properties.
-				Assert.Equal("restore-test", restoredUser.Username);
-				Assert.Equal("RESTORE-TEST", restoredUser.UsernameNormalized);
-				Assert.Equal("$2a$11$fakehashfortest", restoredUser.PasswordHash);
-				Assert.Equal("restore-test@example.com", restoredUser.Email);
-				Assert.Equal(
-					new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc),
-					restoredUser.LastLoginAtUtc);
-				Assert.Equal(
-					new DateTime(2026, 1, 1, 13, 0, 0, DateTimeKind.Utc),
-					restoredUser.LastTokenRefreshAtUtc);
+				Assert.Equal("restore-test", reader.GetString(0));
+				Assert.Equal("RESTORE-TEST", reader.GetString(1));
+				Assert.Equal("$2a$11$fakehashfortest", reader.GetString(2));
+				Assert.Equal("restore-test@example.com", reader.GetString(3));
+				Assert.Equal(new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc), reader.GetDateTime(4));
+				Assert.Equal(new DateTime(2026, 1, 1, 13, 0, 0, DateTimeKind.Utc), reader.GetDateTime(5));
 
-				// Participant navigation + scalar properties.
-				Assert.NotNull(restoredUser.Participant);
-				Assert.Equal(participantPublicId, restoredUser.Participant.PublicId);
-				Assert.Equal("Restore Test User", restoredUser.Participant.DisplayName);
-				Assert.Equal(seedCreatedAtUtc, restoredUser.Participant.CreatedAtUtc);
+				// Participant scalar properties.
+				Assert.Equal(participantPublicId, reader.GetGuid(6));
+				Assert.Equal("Restore Test User", reader.GetString(7));
+				Assert.Equal(seedCreatedAtUtc, reader.GetDateTime(8));
 			}
 			finally
 			{
