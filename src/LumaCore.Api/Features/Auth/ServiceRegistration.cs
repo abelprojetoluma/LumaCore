@@ -5,6 +5,7 @@
 using System.Text;
 
 using LumaCore.Configuration;
+using LumaCore.Api.Contracts.Auth;
 using LumaCore.Core;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
