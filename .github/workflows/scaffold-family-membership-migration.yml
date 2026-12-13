@@ -72,3 +72,12 @@ jobs:
       - name: Validate generated migration
         run: dotnet test LumaCore.sln --configuration Release --no-restore
 
+      - name: Upload failing data test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: family-migration-data-test-results
+          path: artifacts/bin/LumaCore.Data.Tests/release/TestResults/**
+          if-no-files-found: warn
+          retention-days: 7
+
