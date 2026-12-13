@@ -68,15 +68,12 @@ public sealed class FamilyManagementServiceTests
         Assert.True(await service.InviteMemberAsync(familyPublicId, owner.PublicId, admin.PublicId));
         Assert.True(await service.AcceptInvitationAsync(familyPublicId, admin.PublicId));
 
-        var adminMembership = await db.FamilyMemberships.SingleAsync(m => m.UserId == admin.Id);
-        adminMembership.Role = FamilyRole.Administrator;
-        await db.SaveChangesAsync();
+        Assert.True(await service.SetMemberRoleAsync(familyPublicId, owner.PublicId, admin.PublicId, FamilyRole.Administrator));
 
         Assert.True(await service.InviteMemberAsync(familyPublicId, owner.PublicId, otherAdmin.PublicId));
         Assert.True(await service.AcceptInvitationAsync(familyPublicId, otherAdmin.PublicId));
+        Assert.True(await service.SetMemberRoleAsync(familyPublicId, owner.PublicId, otherAdmin.PublicId, FamilyRole.Administrator));
         var otherMembership = await db.FamilyMemberships.SingleAsync(m => m.UserId == otherAdmin.Id);
-        otherMembership.Role = FamilyRole.Administrator;
-        await db.SaveChangesAsync();
 
         Assert.False(await service.RevokeMemberAsync(familyPublicId, admin.PublicId, otherAdmin.PublicId));
         Assert.Equal(FamilyMembershipStatus.Active, otherMembership.Status);
