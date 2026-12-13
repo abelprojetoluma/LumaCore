@@ -1,5 +1,6 @@
 ﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
@@ -15,13 +16,15 @@ namespace LumaCore.Data.Migrations
                 name: "Families",
                 columns: table => new
                 {
-                    Id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    PublicId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Name = table.Column<string>(type: "nvarchar(120)", maxLength: 120, nullable: false),
-                    Status = table.Column<int>(type: "int", nullable: false),
-                    CreatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    UpdatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false)
+                    Id = table.Column<long>(nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn)
+                        .Annotation("SqlServer:Identity", "1, 1")
+                        .Annotation("Sqlite:Autoincrement", true),
+                    PublicId = table.Column<Guid>(nullable: false),
+                    Name = table.Column<string>(maxLength: 120, nullable: false),
+                    Status = table.Column<int>(nullable: false),
+                    CreatedAtUtc = table.Column<DateTime>(nullable: false),
+                    UpdatedAtUtc = table.Column<DateTime>(nullable: false)
                 },
                 constraints: table =>
                 {
@@ -32,15 +35,17 @@ namespace LumaCore.Data.Migrations
                 name: "FamilyAuditEvents",
                 columns: table => new
                 {
-                    Id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    FamilyId = table.Column<long>(type: "bigint", nullable: false),
-                    FamilyPublicId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    ActorAccountPublicId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    TargetAccountPublicId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    EventType = table.Column<string>(type: "nvarchar(80)", maxLength: 80, nullable: false),
-                    DetailsJson = table.Column<string>(type: "nvarchar(max)", maxLength: 8192, nullable: true),
-                    OccurredAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false)
+                    Id = table.Column<long>(nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn)
+                        .Annotation("SqlServer:Identity", "1, 1")
+                        .Annotation("Sqlite:Autoincrement", true),
+                    FamilyId = table.Column<long>(nullable: false),
+                    FamilyPublicId = table.Column<Guid>(nullable: false),
+                    ActorAccountPublicId = table.Column<Guid>(nullable: false),
+                    TargetAccountPublicId = table.Column<Guid>(nullable: true),
+                    EventType = table.Column<string>(maxLength: 80, nullable: false),
+                    DetailsJson = table.Column<string>(maxLength: 8192, nullable: true),
+                    OccurredAtUtc = table.Column<DateTime>(nullable: false)
                 },
                 constraints: table =>
                 {
@@ -57,18 +62,20 @@ namespace LumaCore.Data.Migrations
                 name: "FamilyMemberships",
                 columns: table => new
                 {
-                    Id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    FamilyId = table.Column<long>(type: "bigint", nullable: false),
-                    UserId = table.Column<long>(type: "bigint", nullable: false),
-                    Role = table.Column<int>(type: "int", nullable: false),
-                    Status = table.Column<int>(type: "int", nullable: false),
-                    CreatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    UpdatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    InvitedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    ActivatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    RevokedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    InvitedByAccountPublicId = table.Column<Guid>(type: "uniqueidentifier", nullable: true)
+                    Id = table.Column<long>(nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn)
+                        .Annotation("SqlServer:Identity", "1, 1")
+                        .Annotation("Sqlite:Autoincrement", true),
+                    FamilyId = table.Column<long>(nullable: false),
+                    UserId = table.Column<long>(nullable: false),
+                    Role = table.Column<int>(nullable: false),
+                    Status = table.Column<int>(nullable: false),
+                    CreatedAtUtc = table.Column<DateTime>(nullable: false),
+                    UpdatedAtUtc = table.Column<DateTime>(nullable: false),
+                    InvitedAtUtc = table.Column<DateTime>(nullable: true),
+                    ActivatedAtUtc = table.Column<DateTime>(nullable: true),
+                    RevokedAtUtc = table.Column<DateTime>(nullable: true),
+                    InvitedByAccountPublicId = table.Column<Guid>(nullable: true)
                 },
                 constraints: table =>
                 {
