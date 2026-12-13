@@ -46,7 +46,7 @@ namespace LumaCore.Data.Migrations
                     ActorAccountPublicId = table.Column<Guid>(nullable: false),
                     TargetAccountPublicId = table.Column<Guid>(nullable: true),
                     EventType = table.Column<string>(maxLength: 80, nullable: false),
-                    DetailsJson = table.Column<string>(maxLength: 8192, nullable: true),
+                    DetailsJson = table.Column<string>(type: isSqlite ? "TEXT" : null, maxLength: 8192, nullable: true),
                     OccurredAtUtc = table.Column<DateTime>(nullable: false)
                 },
                 constraints: table =>
