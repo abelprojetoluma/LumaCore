@@ -101,6 +101,8 @@ public static class ServiceRegistration
 
 		// High-level database API for common use-cases (privacy-first policies, deletion/redaction, etc.)
 		services.AddScoped<ILumaCoreDataService, LumaCoreDataService>();
+		services.AddScoped<IFamilyMembershipResolver, FamilyMembershipResolver>();
+		services.AddScoped<IFamilyManagementService, FamilyManagementService>();
 		services.AddScoped<IDatabaseMaintenanceService, DatabaseMaintenanceService>();
 		services.AddScoped<DataPortService>();
 
