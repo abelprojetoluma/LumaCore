@@ -33,10 +33,12 @@ The `2.0.0-preview.2` package must be published from the Luma.AI authorized-memo
 integration branch after its CI passes. The package is published by the Luma.AI repository
 workflow `.github/workflows/publish-core-package.yml`.
 
-A consumer CI environment must configure a read-only GitHub Packages token as
-`LUMA_AI_PACKAGES_TOKEN` and authenticate to
-`https://nuget.pkg.github.com/abelprojetoluma/index.json` before restoring this project.
-The token must have `read:packages` access to the private package. Do not commit credentials.
+The consuming GitHub Actions workflow authenticates with its repository-scoped
+`GITHUB_TOKEN` and requests `packages: read`. In the package settings for
+`Luma.AI.Core`, grant GitHub Actions read access to the consuming repository
+`abelprojetoluma/LumaCore`. This avoids storing a personal access token in repository
+secrets. The package must already be published and the consuming repository must be
+explicitly authorized before restore can succeed.
 
 ## Deliberate limitations
 
