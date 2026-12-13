@@ -20,6 +20,8 @@ permissions:
 jobs:
   adapter:
     runs-on: ubuntu-latest
+    env:
+      PACKAGE_TOKEN: ${{ secrets.LUMA_AI_PACKAGES_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -28,9 +30,8 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Configure private GitHub Packages feed
-        if: ${{ secrets.LUMA_AI_PACKAGES_TOKEN != '' }}
+        if: ${{ env.PACKAGE_TOKEN != '' }}
         env:
-          PACKAGE_TOKEN: ${{ secrets.LUMA_AI_PACKAGES_TOKEN }}
           PACKAGE_USER: ${{ github.actor }}
         run: |
           dotnet nuget add source "https://nuget.pkg.github.com/abelprojetoluma/index.json" \
@@ -38,12 +39,12 @@ jobs:
             --password "$PACKAGE_TOKEN" --store-password-in-clear-text
 
       - name: Restore, build and test adapter
-        if: ${{ secrets.LUMA_AI_PACKAGES_TOKEN != '' }}
+        if: ${{ env.PACKAGE_TOKEN != '' }}
         run: |
           dotnet restore src/LumaCore.LumaAIAdapter/LumaCore.LumaAIAdapter.csproj
           dotnet build src/LumaCore.LumaAIAdapter/LumaCore.LumaAIAdapter.csproj --configuration Release --no-restore
 
       - name: Report required repository secret
-        if: ${{ secrets.LUMA_AI_PACKAGES_TOKEN == '' }}
+        if: ${{ env.PACKAGE_TOKEN == '' }}
         run: |
           echo "::warning::Adapter validation was skipped. Configure repository secret LUMA_AI_PACKAGES_TOKEN with read:packages access, then rerun this workflow."
