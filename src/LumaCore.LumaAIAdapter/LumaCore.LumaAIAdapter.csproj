@@ -11,6 +11,6 @@
   <ItemGroup>
     <ProjectReference Include="..\LumaCore.Api.Contracts\LumaCore.Api.Contracts.csproj" />
     <ProjectReference Include="..\LumaCore.Data\LumaCore.Data.csproj" />
-    <PackageReference Include="Luma.AI.Core" Version="2.0.0-preview.1" />
+    <PackageReference Include="Luma.AI.Core" Version="2.0.0-preview.2" />
   </ItemGroup>
 </Project>
