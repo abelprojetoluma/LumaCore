@@ -39,7 +39,8 @@ internal sealed class LumaAuthenticatedSessionAccessor : ILumaAuthenticatedSessi
             ?? principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
             ?? principal.Identity?.Name;
         string? tokenId = principal.FindFirst("jti")?.Value;
-        string? expiryClaim = principal.FindFirst("exp")?.Value;
+        string? expiryClaim = principal.FindFirst("exp")?.Value
+            ?? principal.FindFirst(ClaimTypes.Expiration)?.Value;
 
         if (string.IsNullOrWhiteSpace(subject) ||
             string.IsNullOrWhiteSpace(tokenId) ||
