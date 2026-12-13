@@ -18,6 +18,7 @@ public sealed partial class MigrationIntegrationTests
 {
     private const string AddUserPublicIdMigrationId = "20261213165732_AddUserPublicId";
 
+    /// <summary>Existing account rows receive unique non-empty public identifiers during upgrade.</summary>
     [Fact]
     public async Task AddUserPublicId_Up_BackfillsExistingAccountsWithUniqueOpaqueIds()
     {
@@ -73,7 +74,7 @@ public sealed partial class MigrationIntegrationTests
                 "legacy-user",
                 "LEGACY-USER",
                 "legacy-hash",
-                null);
+                DBNull.Value);
 
             await harness.Migrator.MigrateAsync(AddUserPublicIdMigrationId);
 
@@ -95,6 +96,7 @@ public sealed partial class MigrationIntegrationTests
         }
     }
 
+    /// <summary>Rolling back the migration removes its unique index and added column.</summary>
     [Fact]
     public async Task AddUserPublicId_Down_RemovesPublicIdIndexAndColumn()
     {
