@@ -41,6 +41,7 @@ public interface IUserDataService
 	/// <summary>Records a successful login and optionally replaces an outdated password hash.</summary>
 	Task<bool> RecordSuccessfulLoginAsync(
 		UserId userId,
+		string expectedPasswordHash,
 		DateTime utcNow,
 		string? replacementPasswordHash = null,
 		CancellationToken cancellationToken = default);
