@@ -76,7 +76,7 @@ public sealed class PasswordHashingOptionsTests
 	public void Validate_Iterations_WhenAtMinimum_Succeeds()
 	{
 		// Arrange
-		var options = new PasswordHashingOptions { Iterations = 100_000 };
+		var options = new PasswordHashingOptions { Iterations = 220_000 };
 		var context = new ValidationContext(options);
 
 		// Act
@@ -111,7 +111,7 @@ public sealed class PasswordHashingOptionsTests
 	public void Validate_Iterations_WhenBelowMinimum_Fails()
 	{
 		// Arrange
-		var options = new PasswordHashingOptions { Iterations = 99_999 };
+		var options = new PasswordHashingOptions { Iterations = 219_999 };
 		var context = new ValidationContext(options);
 
 		// Act
@@ -119,7 +119,7 @@ public sealed class PasswordHashingOptionsTests
 
 		// Assert
 		ValidationResult result = Assert.Single(results);
-		Assert.Equal("Iterations must be at least 100000, but was 99999.", result.ErrorMessage);
+		Assert.Equal("Iterations must be at least 220000, but was 219999.", result.ErrorMessage);
 		Assert.Equal("Iterations", Assert.Single(result.MemberNames));
 	}
 
