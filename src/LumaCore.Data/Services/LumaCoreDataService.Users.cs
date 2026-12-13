@@ -53,6 +53,23 @@ public sealed partial class LumaCoreDataService
 			.FirstOrDefaultAsync(u => u.UsernameNormalized == normalized, cancellationToken);
 	}
 
+	/// <inheritdoc/>
+	public Task<UserEntity?> GetUserForAuthenticationAsync(
+		string username,
+		CancellationToken cancellationToken = default)
+	{
+		Guard.ThrowIfNullOrEmptyOrTooLong(username, EntityLimits.UsernameMaxLength, out username);
+		string normalized = NormalizeUsername(username);
+
+		// Authentication requires the current role assignments; do not use the compiled
+		// username projection because it intentionally omits navigation data.
+		return mDbContext.Users
+			.AsNoTracking()
+			.Include(u => u.UserRoles)
+				.ThenInclude(ur => ur.Role)
+			.FirstOrDefaultAsync(u => u.UsernameNormalized == normalized, cancellationToken);
+	}
+
 	#endregion
 
 	#region Projection APIs
@@ -347,6 +364,34 @@ public sealed partial class LumaCoreDataService
 		{
 			await transaction.DisposeAsync().ConfigureAwait(false);
 		}
+	}
+
+	/// <inheritdoc/>
+	public async Task<bool> RecordSuccessfulLoginAsync(
+		UserId userId,
+		DateTime utcNow,
+		string? replacementPasswordHash = null,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(userId.Value);
+		if (utcNow.Kind != DateTimeKind.Utc)
+			throw new ArgumentException("Login timestamp must be UTC.", nameof(utcNow));
+		if (replacementPasswordHash is not null)
+			Guard.ThrowIfNullOrEmptyOrTooLong(replacementPasswordHash, EntityLimits.PasswordHashMaxLength, out replacementPasswordHash);
+
+		UserEntity? user = await mDbContext.Users
+			.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken)
+			.ConfigureAwait(false);
+		if (user is null)
+			return false;
+
+		user.LastLoginAtUtc = utcNow;
+		if (replacementPasswordHash is not null)
+			user.PasswordHash = replacementPasswordHash;
+
+		await mDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+		mDbContext.Entry(user).State = EntityState.Detached;
+		return true;
 	}
 
 	/// <inheritdoc/>
