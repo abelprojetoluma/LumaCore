@@ -17,11 +17,18 @@ permissions:
   contents: read
   packages: read
 
+concurrency:
+  group: luma-ai-adapter-validation
+  cancel-in-progress: false
+
 jobs:
   adapter:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       PACKAGE_TOKEN: ${{ secrets.LUMA_AI_PACKAGES_TOKEN }}
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
     steps:
       - uses: actions/checkout@v4
 
@@ -29,8 +36,13 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Require private package credentials
+        if: ${{ env.PACKAGE_TOKEN == '' }}
+        run: |
+          echo "::error::Adapter validation cannot run. Configure repository secret LUMA_AI_PACKAGES_TOKEN with read:packages access, then rerun this workflow."
+          exit 1
+
       - name: Configure private GitHub Packages feed
-        if: ${{ env.PACKAGE_TOKEN != '' }}
         env:
           PACKAGE_USER: ${{ github.actor }}
         run: |
@@ -38,13 +50,10 @@ jobs:
             --name github-luma-ai --username "$PACKAGE_USER" \
             --password "$PACKAGE_TOKEN" --store-password-in-clear-text
 
-      - name: Restore, build and test adapter
-        if: ${{ env.PACKAGE_TOKEN != '' }}
+      - name: Restore and build adapter
         run: |
           dotnet restore src/LumaCore.LumaAIAdapter/LumaCore.LumaAIAdapter.csproj
           dotnet build src/LumaCore.LumaAIAdapter/LumaCore.LumaAIAdapter.csproj --configuration Release --no-restore
 
-      - name: Report required repository secret
-        if: ${{ env.PACKAGE_TOKEN == '' }}
-        run: |
-          echo "::warning::Adapter validation was skipped. Configure repository secret LUMA_AI_PACKAGES_TOKEN with read:packages access, then rerun this workflow."
+      - name: Run LumaCore regression tests
+        run: dotnet test LumaCore.sln --configuration Release
