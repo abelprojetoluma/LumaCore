@@ -89,6 +89,138 @@ namespace LumaCore.Data.Migrations
                     b.ToTable("ConversationParticipants", (string)null);
                 });
 
+            modelBuilder.Entity("LumaCore.Data.Entities.FamilyAuditEventEntity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid>("ActorAccountPublicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DetailsJson")
+                        .HasMaxLength(8192)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<long>("FamilyId")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("FamilyPublicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("TargetAccountPublicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorAccountPublicId")
+                        .HasDatabaseName("IX_FamilyAuditEvents_ActorAccountPublicId");
+
+                    b.HasIndex("FamilyId", "OccurredAtUtc")
+                        .HasDatabaseName("IX_FamilyAuditEvents_FamilyId_OccurredAtUtc");
+
+                    b.ToTable("FamilyAuditEvents", (string)null);
+                });
+
+            modelBuilder.Entity("LumaCore.Data.Entities.FamilyEntity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Families_PublicId");
+
+                    b.ToTable("Families", (string)null);
+                });
+
+            modelBuilder.Entity("LumaCore.Data.Entities.FamilyMembershipEntity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("ActivatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("FamilyId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("InvitedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("InvitedByAccountPublicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FamilyId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_FamilyMemberships_OneActiveOwner")
+                        .HasFilter("Role = 1 AND Status = 2");
+
+                    b.HasIndex("FamilyId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_FamilyMemberships_FamilyId_UserId");
+
+                    b.HasIndex("UserId", "Status")
+                        .HasDatabaseName("IX_FamilyMemberships_UserId_Status");
+
+                    b.ToTable("FamilyMemberships", (string)null);
+                });
+
             modelBuilder.Entity("LumaCore.Data.Entities.MessageEntity", b =>
                 {
                     b.Property<long>("Id")
@@ -744,6 +876,36 @@ namespace LumaCore.Data.Migrations
                     b.Navigation("Participant");
                 });
 
+            modelBuilder.Entity("LumaCore.Data.Entities.FamilyAuditEventEntity", b =>
+                {
+                    b.HasOne("LumaCore.Data.Entities.FamilyEntity", "Family")
+                        .WithMany("AuditEvents")
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Family");
+                });
+
+            modelBuilder.Entity("LumaCore.Data.Entities.FamilyMembershipEntity", b =>
+                {
+                    b.HasOne("LumaCore.Data.Entities.FamilyEntity", "Family")
+                        .WithMany("Memberships")
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LumaCore.Data.Entities.UserEntity", "User")
+                        .WithMany("FamilyMemberships")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Family");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("LumaCore.Data.Entities.MessageEntity", b =>
                 {
                     b.HasOne("LumaCore.Data.Entities.ConversationEntity", "Conversation")
@@ -904,6 +1066,13 @@ namespace LumaCore.Data.Migrations
                     b.Navigation("Participants");
                 });
 
+            modelBuilder.Entity("LumaCore.Data.Entities.FamilyEntity", b =>
+                {
+                    b.Navigation("AuditEvents");
+
+                    b.Navigation("Memberships");
+                });
+
             modelBuilder.Entity("LumaCore.Data.Entities.MessageEntity", b =>
                 {
                     b.Navigation("GenerationMetadata");
@@ -949,6 +1118,8 @@ namespace LumaCore.Data.Migrations
 
             modelBuilder.Entity("LumaCore.Data.Entities.UserEntity", b =>
                 {
+                    b.Navigation("FamilyMemberships");
+
                     b.Navigation("Preferences");
 
                     b.Navigation("UserRoles");

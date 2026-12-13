@@ -55,6 +55,15 @@ public sealed partial class LumaCoreDbContext : DbContext
 	/// </summary>
 	public DbSet<ConversationEntity> Conversations { get; set; } = null!;
 
+	/// <summary>Gets the family entities.</summary>
+	public DbSet<FamilyEntity> Families { get; set; } = null!;
+
+	/// <summary>Gets the family membership entities.</summary>
+	public DbSet<FamilyMembershipEntity> FamilyMemberships { get; set; } = null!;
+
+	/// <summary>Gets the append-only family audit events.</summary>
+	public DbSet<FamilyAuditEventEntity> FamilyAuditEvents { get; set; } = null!;
+
 	/// <summary>
 	/// Gets or sets the <see cref="DbSet{TEntity}"/> for message generation metadata.
 	/// </summary>
@@ -134,6 +143,31 @@ public sealed partial class LumaCoreDbContext : DbContext
 	/// Gets or sets the <see cref="DbSet{TEntity}"/> for users.
 	/// </summary>
 	public DbSet<UserEntity> Users { get; set; } = null!;
+
+	/// <summary>Persists tracked changes while protecting family audit records from mutation.</summary>
+	public override int SaveChanges(bool acceptAllChangesOnSuccess)
+	{
+		EnsureFamilyAuditEventsAreAppendOnly();
+		return base.SaveChanges(acceptAllChangesOnSuccess);
+	}
+
+	/// <summary>Asynchronously persists tracked changes while protecting family audit records from mutation.</summary>
+	public override Task<int> SaveChangesAsync(
+		bool acceptAllChangesOnSuccess,
+		CancellationToken cancellationToken = default)
+	{
+		EnsureFamilyAuditEventsAreAppendOnly();
+		return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+	}
+
+	private void EnsureFamilyAuditEventsAreAppendOnly()
+	{
+		if (ChangeTracker.Entries<FamilyAuditEventEntity>()
+			.Any(entry => entry.State is EntityState.Modified or EntityState.Deleted))
+		{
+			throw new InvalidOperationException("Family audit events are append-only and cannot be updated or deleted.");
+		}
+	}
 
 	/// <summary>
 	/// Configures context-level EF Core services.
@@ -253,6 +287,9 @@ public sealed partial class LumaCoreDbContext : DbContext
 		// this file. EF Core does not require a specific configuration order for independent entities,
 		// so alphabetical is the cheapest convention to maintain (no domain-grouping debates, easy to
 		// locate a single Configure*() method, additions slot in trivially).
+		ConfigureFamily(modelBuilder);
+		ConfigureFamilyAuditEvent(modelBuilder);
+		ConfigureFamilyMembership(modelBuilder);
 		ConfigureConversation(modelBuilder);
 		ConfigureConversationParticipant(modelBuilder);
 		ConfigureMessage(modelBuilder);
@@ -321,6 +358,80 @@ public sealed partial class LumaCoreDbContext : DbContext
 
 			// --- 6. Collection navigation properties (configured from the owning sides:
 			//        Messages, ConversationParticipants) ---
+		});
+	}
+
+	/// <summary>Configures private family records and their public identifier.</summary>
+	private static void ConfigureFamily(ModelBuilder modelBuilder)
+	{
+		modelBuilder.Entity<FamilyEntity>(entity =>
+		{
+			entity.ToTable("Families");
+			entity.HasKey(e => e.Id);
+			entity.Property(e => e.Id).ValueGeneratedOnAdd();
+			entity.Property(e => e.PublicId).IsRequired();
+			entity.HasIndex(e => e.PublicId).IsUnique().HasDatabaseName("IX_Families_PublicId");
+			entity.Property(e => e.Name).HasMaxLength(EntityLimits.FamilyNameMaxLength).IsRequired();
+			entity.Property(e => e.Status).IsRequired().HasConversion<int>();
+			entity.Property(e => e.CreatedAtUtc).IsRequired();
+			entity.Property(e => e.UpdatedAtUtc).IsRequired();
+		});
+	}
+
+	/// <summary>Configures append-only family audit records.</summary>
+	private static void ConfigureFamilyAuditEvent(ModelBuilder modelBuilder)
+	{
+		modelBuilder.Entity<FamilyAuditEventEntity>(entity =>
+		{
+			entity.ToTable("FamilyAuditEvents");
+			entity.HasKey(e => e.Id);
+			entity.Property(e => e.Id).ValueGeneratedOnAdd();
+			entity.Property(e => e.FamilyPublicId).IsRequired();
+			entity.Property(e => e.ActorAccountPublicId).IsRequired();
+			entity.Property(e => e.TargetAccountPublicId);
+			entity.Property(e => e.EventType).HasMaxLength(EntityLimits.FamilyAuditEventTypeMaxLength).IsRequired();
+			entity.Property(e => e.DetailsJson).HasMaxLength(EntityLimits.FamilyAuditDetailsJsonMaxLength);
+			entity.Property(e => e.OccurredAtUtc).IsRequired();
+			entity.HasOne(e => e.Family).WithMany(f => f.AuditEvents)
+				.HasForeignKey(e => e.FamilyId).OnDelete(DeleteBehavior.Restrict);
+			entity.HasIndex(e => new { e.FamilyId, e.OccurredAtUtc })
+				.HasDatabaseName("IX_FamilyAuditEvents_FamilyId_OccurredAtUtc");
+			entity.HasIndex(e => e.ActorAccountPublicId)
+				.HasDatabaseName("IX_FamilyAuditEvents_ActorAccountPublicId");
+		});
+	}
+
+	/// <summary>Configures family membership uniqueness, ownership constraints, and account links.</summary>
+	private static void ConfigureFamilyMembership(ModelBuilder modelBuilder)
+	{
+		modelBuilder.Entity<FamilyMembershipEntity>(entity =>
+		{
+			entity.ToTable("FamilyMemberships");
+			entity.HasKey(e => e.Id);
+			entity.Property(e => e.Id).ValueGeneratedOnAdd();
+			entity.Property(e => e.Role).IsRequired().HasConversion<int>();
+			entity.Property(e => e.Status).IsRequired().HasConversion<int>();
+			entity.Property(e => e.CreatedAtUtc).IsRequired();
+			entity.Property(e => e.UpdatedAtUtc).IsRequired();
+			entity.Property(e => e.InvitedAtUtc);
+			entity.Property(e => e.ActivatedAtUtc);
+			entity.Property(e => e.RevokedAtUtc);
+			entity.Property(e => e.InvitedByAccountPublicId);
+
+			entity.HasOne(e => e.Family).WithMany(f => f.Memberships)
+				.HasForeignKey(e => e.FamilyId).OnDelete(DeleteBehavior.Cascade);
+			entity.HasOne(e => e.User).WithMany(u => u.FamilyMemberships)
+				.HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Restrict);
+
+			entity.HasIndex(e => new { e.FamilyId, e.UserId }).IsUnique()
+				.HasDatabaseName("IX_FamilyMemberships_FamilyId_UserId");
+			entity.HasIndex(e => new { e.UserId, e.Status })
+				.HasDatabaseName("IX_FamilyMemberships_UserId_Status");
+			// A family may have at most one active owner. Creation and ownership transfer
+			// services enforce the complementary at-least-one-owner invariant transactionally.
+			entity.HasIndex(e => e.FamilyId).IsUnique()
+				.HasFilter("Role = 1 AND Status = 2")
+				.HasDatabaseName("IX_FamilyMemberships_OneActiveOwner");
 		});
 	}
 

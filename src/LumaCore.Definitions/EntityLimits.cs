@@ -135,6 +135,15 @@ public static class EntityLimits
 	/// </summary>
 	public const int ParticipantDisplayNameMaxLength = 100;
 
+	/// <summary>Maximum length for a private family display name.</summary>
+	public const int FamilyNameMaxLength = 120;
+
+	/// <summary>Maximum length for a family audit event type identifier.</summary>
+	public const int FamilyAuditEventTypeMaxLength = 80;
+
+	/// <summary>Maximum length for serialized family audit details.</summary>
+	public const int FamilyAuditDetailsJsonMaxLength = 8192;
+
 	/// <summary>
 	/// Maximum length for password hashes.
 	/// </summary>
