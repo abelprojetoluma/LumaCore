@@ -65,6 +65,23 @@ public sealed class LumaAuthenticatedSessionAccessorTests
     }
 
     [Fact]
+    public async Task DoesNotTreatDisplayNameAsAuthenticatedSubject()
+    {
+        var revocation = new RecordingRevocationService();
+        var sut = new LumaAuthenticatedSessionAccessor(
+            CreateContextAccessor(
+                authenticated: true,
+                (ClaimTypes.Name, "display-name-only"),
+                ("jti", "missing-subject-token"),
+                ("exp", Now.AddMinutes(10).ToUnixTimeSeconds().ToString())),
+            revocation,
+            new FakeTimeProvider(Now));
+
+        Assert.Null(await sut.GetCurrentAsync());
+        Assert.Null(revocation.LastCheckedTokenId);
+    }
+
+    [Fact]
     public async Task ReturnsNullWhenTokenHasExpired()
     {
         var revocation = new RecordingRevocationService();
