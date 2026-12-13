@@ -82,6 +82,63 @@ public sealed class FamilyManagementServiceTests
         Assert.Equal(FamilyMembershipStatus.Active, otherMembership.Status);
     }
 
+    [Fact]
+    public async Task ReinvitingRevokedMember_ReusesTheExistingMembershipRecord()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<LumaCoreDbContext>().UseSqlite(connection).Options;
+        await using var db = new LumaCoreDbContext(options);
+        await db.Database.EnsureCreatedAsync();
+
+        DateTime now = new(2026, 12, 13, 12, 0, 0, DateTimeKind.Utc);
+        var owner = CreateUser("owner-reinvite", now);
+        var member = CreateUser("member-reinvite", now);
+        db.Users.AddRange(owner, member);
+        await db.SaveChangesAsync();
+
+        var service = new FamilyManagementService(db, new FakeTimeProvider(new DateTimeOffset(now)));
+        Guid familyId = await service.CreateFamilyAsync(owner.PublicId, "Reinvite family");
+        Assert.True(await service.InviteMemberAsync(familyId, owner.PublicId, member.PublicId));
+        Assert.True(await service.AcceptInvitationAsync(familyId, member.PublicId));
+        Assert.True(await service.RevokeMemberAsync(familyId, owner.PublicId, member.PublicId));
+
+        var original = await db.FamilyMemberships.SingleAsync(m => m.UserId == member.Id);
+        long originalId = original.Id;
+        Assert.True(await service.InviteMemberAsync(familyId, owner.PublicId, member.PublicId));
+
+        var reinvited = await db.FamilyMemberships.SingleAsync(m => m.UserId == member.Id);
+        Assert.Equal(originalId, reinvited.Id);
+        Assert.Equal(FamilyMembershipStatus.Invited, reinvited.Status);
+        Assert.Null(reinvited.RevokedAtUtc);
+    }
+
+    [Fact]
+    public async Task FamilyAuditEvents_CannotBeUpdatedOrDeleted()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<LumaCoreDbContext>().UseSqlite(connection).Options;
+        await using var db = new LumaCoreDbContext(options);
+        await db.Database.EnsureCreatedAsync();
+
+        DateTime now = new(2026, 12, 13, 12, 0, 0, DateTimeKind.Utc);
+        var owner = CreateUser("owner-audit", now);
+        db.Users.Add(owner);
+        await db.SaveChangesAsync();
+        var service = new FamilyManagementService(db, new FakeTimeProvider(new DateTimeOffset(now)));
+        await service.CreateFamilyAsync(owner.PublicId, "Audit family");
+
+        var audit = await db.FamilyAuditEvents.SingleAsync();
+        audit.EventType = "tampered";
+        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
+
+        db.Entry(audit).State = EntityState.Detached;
+        db.FamilyAuditEvents.Attach(audit);
+        db.Entry(audit).State = EntityState.Deleted;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
+    }
+
     private static UserEntity CreateUser(string username, DateTime now)
     {
         var participant = new ParticipantEntity
