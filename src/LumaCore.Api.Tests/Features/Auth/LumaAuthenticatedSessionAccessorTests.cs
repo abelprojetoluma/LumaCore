@@ -6,6 +6,7 @@ using System.Security.Claims;
 using LumaCore.Api.Features.Auth;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Time.Testing;
+using Xunit;
 
 namespace LumaCore.Api.Tests.Features.Auth;
 
