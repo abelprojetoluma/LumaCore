@@ -83,6 +83,7 @@ public sealed class FamilyManagementService : IFamilyManagementService
         membership.RevokedAtUtc = null;
         membership.InvitedByAccountPublicId = actorAccountPublicId;
         membership.UpdatedAtUtc = now;
+        family.UpdatedAtUtc = now;
         AddAudit(family, actorAccountPublicId, targetAccountPublicId, "membership.invited", now);
         await mDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
@@ -104,6 +105,7 @@ public sealed class FamilyManagementService : IFamilyManagementService
         membership.Status = FamilyMembershipStatus.Active;
         membership.ActivatedAtUtc = now;
         membership.UpdatedAtUtc = now;
+        family.UpdatedAtUtc = now;
         AddAudit(family, accountPublicId, accountPublicId, "membership.activated", now);
         await mDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
@@ -127,7 +129,60 @@ public sealed class FamilyManagementService : IFamilyManagementService
         target.Status = FamilyMembershipStatus.Revoked;
         target.RevokedAtUtc = now;
         target.UpdatedAtUtc = now;
+        family.UpdatedAtUtc = now;
         AddAudit(family, actorAccountPublicId, targetAccountPublicId, "membership.revoked", now);
+        await mDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> SuspendMemberAsync(Guid familyPublicId, Guid actorAccountPublicId, Guid targetAccountPublicId, CancellationToken cancellationToken = default)
+    {
+        if (familyPublicId == Guid.Empty || actorAccountPublicId == Guid.Empty || targetAccountPublicId == Guid.Empty || actorAccountPublicId == targetAccountPublicId)
+            return false;
+        await using IDbContextTransaction tx = await mDbContext.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        var family = await mDbContext.Families.SingleOrDefaultAsync(f => f.PublicId == familyPublicId && f.Status == FamilyStatus.Active, cancellationToken).ConfigureAwait(false);
+        var actor = family is null ? null : await ActiveMembershipAsync(family.Id, actorAccountPublicId, cancellationToken).ConfigureAwait(false);
+        var target = family is null ? null : await ActiveMembershipAsync(family.Id, targetAccountPublicId, cancellationToken).ConfigureAwait(false);
+        if (family is null || actor is null || target is null || actor.Role == FamilyRole.Member || target.Role == FamilyRole.Owner ||
+            (actor.Role == FamilyRole.Administrator && target.Role != FamilyRole.Member))
+            return false;
+
+        DateTime now = mTimeProvider.GetUtcNow().UtcDateTime;
+        target.Status = FamilyMembershipStatus.Suspended;
+        target.UpdatedAtUtc = now;
+        family.UpdatedAtUtc = now;
+        AddAudit(family, actorAccountPublicId, targetAccountPublicId, "membership.suspended", now);
+        await mDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> RestoreMemberAsync(Guid familyPublicId, Guid actorAccountPublicId, Guid targetAccountPublicId, CancellationToken cancellationToken = default)
+    {
+        if (familyPublicId == Guid.Empty || actorAccountPublicId == Guid.Empty || targetAccountPublicId == Guid.Empty || actorAccountPublicId == targetAccountPublicId)
+            return false;
+        await using IDbContextTransaction tx = await mDbContext.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        var family = await mDbContext.Families.SingleOrDefaultAsync(f => f.PublicId == familyPublicId && f.Status == FamilyStatus.Active, cancellationToken).ConfigureAwait(false);
+        var actor = family is null ? null : await ActiveMembershipAsync(family.Id, actorAccountPublicId, cancellationToken).ConfigureAwait(false);
+        if (family is null || actor is null || actor.Role == FamilyRole.Member)
+            return false;
+
+        var target = await (from membership in mDbContext.FamilyMemberships
+                            join user in mDbContext.Users on membership.UserId equals user.Id
+                            where membership.FamilyId == family.Id && user.PublicId == targetAccountPublicId
+                                && membership.Status == FamilyMembershipStatus.Suspended
+                            select membership).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        if (target is null || (actor.Role == FamilyRole.Administrator && target.Role != FamilyRole.Member))
+            return false;
+
+        DateTime now = mTimeProvider.GetUtcNow().UtcDateTime;
+        target.Status = FamilyMembershipStatus.Active;
+        target.UpdatedAtUtc = now;
+        family.UpdatedAtUtc = now;
+        AddAudit(family, actorAccountPublicId, targetAccountPublicId, "membership.restored", now);
         await mDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
         return true;
@@ -151,6 +206,7 @@ public sealed class FamilyManagementService : IFamilyManagementService
         oldOwner.UpdatedAtUtc = now;
         newOwner.Role = FamilyRole.Owner;
         newOwner.UpdatedAtUtc = now;
+        family.UpdatedAtUtc = now;
         AddAudit(family, currentOwnerAccountPublicId, newOwnerAccountPublicId, "ownership.transferred", now);
         await mDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
