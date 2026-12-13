@@ -14,7 +14,7 @@ public partial class Pbkdf2PasswordHasherTests
 	/// Iteration count used by tests. Equal to the configured minimum so hashing stays fast in CI while
 	/// still exercising the same code paths and validation rules as production.
 	/// </summary>
-	private const int TestIterations = 100_000;
+	private const int TestIterations = 220_000;
 
 	/// <summary>
 	/// Cleartext password reused across tests where the actual value is irrelevant to the assertion.
