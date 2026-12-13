@@ -369,29 +369,35 @@ public sealed partial class LumaCoreDataService
 	/// <inheritdoc/>
 	public async Task<bool> RecordSuccessfulLoginAsync(
 		UserId userId,
+		string expectedPasswordHash,
 		DateTime utcNow,
 		string? replacementPasswordHash = null,
 		CancellationToken cancellationToken = default)
 	{
 		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(userId.Value);
+		Guard.ThrowIfNullOrEmptyOrTooLong(expectedPasswordHash, EntityLimits.PasswordHashMaxLength, out expectedPasswordHash);
 		if (utcNow.Kind != DateTimeKind.Utc)
 			throw new ArgumentException("Login timestamp must be UTC.", nameof(utcNow));
 		if (replacementPasswordHash is not null)
 			Guard.ThrowIfNullOrEmptyOrTooLong(replacementPasswordHash, EntityLimits.PasswordHashMaxLength, out replacementPasswordHash);
 
-		UserEntity? user = await mDbContext.Users
-			.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken)
+		// Compare the hash that was actually verified in the same database write that
+		// records login. A concurrent password reset/change therefore wins and cannot
+		// be overwritten by a stale verification or stale rehash.
+		int affected = await mDbContext.Users
+			.Where(u => u.Id == userId && u.PasswordHash == expectedPasswordHash)
+			.ExecuteUpdateAsync(
+				setters =>
+				{
+					var update = setters.SetProperty(u => u.LastLoginAtUtc, (DateTime?)utcNow);
+					return replacementPasswordHash is null
+						? update
+						: update.SetProperty(u => u.PasswordHash, replacementPasswordHash);
+				},
+				cancellationToken)
 			.ConfigureAwait(false);
-		if (user is null)
-			return false;
 
-		user.LastLoginAtUtc = utcNow;
-		if (replacementPasswordHash is not null)
-			user.PasswordHash = replacementPasswordHash;
-
-		await mDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-		mDbContext.Entry(user).State = EntityState.Detached;
-		return true;
+		return affected == 1;
 	}
 
 	/// <inheritdoc/>
