@@ -24,7 +24,11 @@ jobs:
       - name: Scaffold EF Core migration
         run: |
           dotnet tool install --global dotnet-ef --version 10.0.5
-          dotnet ef migrations add AddUserPublicId --project src/LumaCore.Data/LumaCore.Data.csproj --startup-project src/LumaCore.Api/LumaCore.Api.csproj --output-dir Migrations
+          if [ ! -f src/LumaCore.Data/Migrations/*_AddUserPublicId.cs ]; then
+            dotnet ef migrations add AddUserPublicId --project src/LumaCore.Data/LumaCore.Data.csproj --startup-project src/LumaCore.Api/LumaCore.Api.csproj --output-dir Migrations
+          else
+            echo "AddUserPublicId migration already exists; skipping scaffolding."
+          fi
       - name: Commit generated migration and snapshot
         run: |
           git config user.name "github-actions[bot]"
