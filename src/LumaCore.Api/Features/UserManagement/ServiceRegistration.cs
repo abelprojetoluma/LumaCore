@@ -3,6 +3,7 @@
 // Project: https://github.com/LumaCoreTech/LumaCore
 
 using LumaCore.Core.Cryptography;
+using LumaCore.Configuration;
 
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Configuration;
@@ -28,13 +29,7 @@ static class ServiceRegistration
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        services.AddOptions<PasswordHashingOptions>()
-            .BindConfiguration(PasswordHashingOptions.SectionName)
-            .Validate(
-                options => options.Iterations >= PasswordHashingOptions.MinAllowedIterations &&
-                           options.Iterations <= PasswordHashingOptions.MaxAllowedIterations,
-                $"Password hashing iterations must be between {PasswordHashingOptions.MinAllowedIterations} and {PasswordHashingOptions.MaxAllowedIterations}.")
-            .ValidateOnStart();
+        services.AddFeatureOptions<PasswordHashingOptions>(configuration, PasswordHashingOptions.SectionName);
 
         services.TryAddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
         services.TryAddSingleton<TimeProvider>(_ => TimeProvider.System);
