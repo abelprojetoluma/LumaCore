@@ -25,6 +25,9 @@ jobs:
         dotnet-version: 10.0.x
 
     - name: Build
+      env:
+        ASPNETCORE_ENVIRONMENT: Development
+        DOTNET_GENERATE_ASPNETCORE_OPENAPI: "true"
       run: dotnet build LumaCore.sln -c Release
 
     - name: Test
@@ -139,6 +142,9 @@ jobs:
     # ──────────────────────────────────────────────────────────────────────────
     
     - name: Verify API Documentation
+      env:
+        ASPNETCORE_ENVIRONMENT: Development
+        DOTNET_GENERATE_ASPNETCORE_OPENAPI: "true"
       run: pwsh -File ./build.net/OpenApi/verify-api-docs.ps1 -ApiProject src/LumaCore.Api/LumaCore.Api.csproj
     
     - name: Documentation Verification Failed
