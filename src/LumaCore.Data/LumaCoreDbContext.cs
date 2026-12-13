@@ -678,7 +678,14 @@ public sealed partial class LumaCoreDbContext : DbContext
 			entity.Property(e => e.Id)
 				.ValueGeneratedOnAdd();
 
-			// --- 2. Public identifier (none) ---
+			// --- 2. Public identifier ---
+
+			entity.Property(e => e.PublicId)
+				.IsRequired();
+
+			entity.HasIndex(e => e.PublicId)
+				.IsUnique()
+				.HasDatabaseName("IX_Users_PublicId");
 
 			// --- 3. Foreign keys + Navigation properties ---
 
