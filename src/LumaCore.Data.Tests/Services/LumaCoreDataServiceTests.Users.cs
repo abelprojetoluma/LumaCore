@@ -1495,6 +1495,7 @@ public sealed partial class LumaCoreDataServiceTests
 			DateTime loginAt = new(2026, 12, 13, 12, 0, 0, DateTimeKind.Utc);
 			bool recorded = await service.RecordSuccessfulLoginAsync(
 				user.Id,
+				"old-hash",
 				loginAt,
 				replacementPasswordHash: "new-hash");
 
@@ -1505,6 +1506,21 @@ public sealed partial class LumaCoreDataServiceTests
 			Assert.NotNull(persisted);
 			Assert.Equal(loginAt, persisted.LastLoginAtUtc);
 			Assert.Equal("new-hash", persisted.PasswordHash);
+
+			DateTime? priorLoginAt = persisted.LastLoginAtUtc;
+			bool staleVerificationRecorded = await service.RecordSuccessfulLoginAsync(
+				user.Id,
+				"old-hash",
+				loginAt.AddMinutes(1),
+				replacementPasswordHash: "stale-rehash");
+
+			Assert.False(staleVerificationRecorded);
+			UserEntity? afterStaleAttempt = await Fixture.DbContext.Users
+				.AsNoTracking()
+				.FirstOrDefaultAsync(candidate => candidate.Id == user.Id);
+			Assert.NotNull(afterStaleAttempt);
+			Assert.Equal(priorLoginAt, afterStaleAttempt.LastLoginAtUtc);
+			Assert.Equal("new-hash", afterStaleAttempt.PasswordHash);
 		}
 
 		#endregion
