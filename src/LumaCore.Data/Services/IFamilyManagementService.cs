@@ -1,5 +1,7 @@
 // Copyright (c) 2026 LumaCoreTech
 // SPDX-License-Identifier: MIT
+using LumaCore.Data.Entities;
+
 namespace LumaCore.Data.Services;
 
 /// <summary>Trusted server-side family lifecycle operations. Caller identity must come from a validated session.</summary>
@@ -24,7 +26,7 @@ public interface IFamilyManagementService
     Task<bool> RestoreMemberAsync(Guid familyPublicId, Guid actorAccountPublicId, Guid targetAccountPublicId, CancellationToken cancellationToken = default);
 
     /// <summary>Changes an active member between Member and Administrator; only the active owner may do this.</summary>
-    Task<bool> SetMemberRoleAsync(Guid familyPublicId, Guid ownerAccountPublicId, Guid targetAccountPublicId, Entities.FamilyRole newRole, CancellationToken cancellationToken = default);
+    Task<bool> SetMemberRoleAsync(Guid familyPublicId, Guid ownerAccountPublicId, Guid targetAccountPublicId, FamilyRole newRole, CancellationToken cancellationToken = default);
 
     /// <summary>Transfers ownership atomically to another active member.</summary>
     Task<bool> TransferOwnershipAsync(Guid familyPublicId, Guid currentOwnerAccountPublicId, Guid newOwnerAccountPublicId, CancellationToken cancellationToken = default);
