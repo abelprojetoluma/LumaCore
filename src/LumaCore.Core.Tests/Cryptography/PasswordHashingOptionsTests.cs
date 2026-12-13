@@ -119,7 +119,7 @@ public sealed class PasswordHashingOptionsTests
 
 		// Assert
 		ValidationResult result = Assert.Single(results);
-		Assert.Equal("Iterations must be at least 220000, but was 219999.", result.ErrorMessage);
+		Assert.Equal("Iterations must be between 220000 and 10000000, but was 219999.", result.ErrorMessage);
 		Assert.Equal("Iterations", Assert.Single(result.MemberNames));
 	}
 
@@ -139,7 +139,7 @@ public sealed class PasswordHashingOptionsTests
 
 		// Assert
 		ValidationResult result = Assert.Single(results);
-		Assert.Equal("Iterations must not exceed 10000000, but was 10000001.", result.ErrorMessage);
+		Assert.Equal("Iterations must be between 220000 and 10000000, but was 10000001.", result.ErrorMessage);
 		Assert.Equal("Iterations", Assert.Single(result.MemberNames));
 	}
 
