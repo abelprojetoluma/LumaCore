@@ -30,14 +30,23 @@ public sealed partial class MigrationIntegrationTests
             // Insert a participant through EF, then insert a user using the pre-migration
             // table shape to model an account that already existed before PublicId was added.
             DateTime createdAtUtc = new(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
-            var participant = new ParticipantEntity
-            {
-                PublicId = Guid.NewGuid(),
-                DisplayName = "Legacy account",
-                CreatedAtUtc = createdAtUtc
-            };
+            ParticipantEntity[] participants =
+            [
+                new()
+                {
+                    PublicId = Guid.NewGuid(),
+                    DisplayName = "Legacy account one",
+                    CreatedAtUtc = createdAtUtc
+                },
+                new()
+                {
+                    PublicId = Guid.NewGuid(),
+                    DisplayName = "Legacy account two",
+                    CreatedAtUtc = createdAtUtc
+                }
+            ];
 
-            harness.DbContext.Participants.Add(participant);
+            harness.DbContext.Participants.AddRange(participants);
             await harness.DbContext.SaveChangesAsync();
 
             string provider = harness.DbContext.Database.ProviderName!;
@@ -67,14 +76,17 @@ public sealed partial class MigrationIntegrationTests
                 _ => throw new NotSupportedException($"Unsupported provider: {provider}")
             };
 
-            await harness.DbContext.Database.ExecuteSqlRawAsync(
-                insertUserSql,
-                participant.Id.Value,
-                createdAtUtc,
-                "legacy-user",
-                "LEGACY-USER",
-                "legacy-hash",
-                "legacy@example.test");
+            for (int i = 0; i < participants.Length; i++)
+            {
+                await harness.DbContext.Database.ExecuteSqlRawAsync(
+                    insertUserSql,
+                    participants[i].Id.Value,
+                    createdAtUtc,
+                    $"legacy-user-{i + 1}",
+                    $"LEGACY-USER-{i + 1}",
+                    "legacy-hash",
+                    $"legacy{i + 1}@example.test");
+            }
 
             await harness.Migrator.MigrateAsync(AddUserPublicIdMigrationId);
 
@@ -83,8 +95,8 @@ public sealed partial class MigrationIntegrationTests
                 .Select(user => user.PublicId)
                 .ToArrayAsync();
 
-            Guid publicId = Assert.Single(publicIds);
-            Assert.NotEqual(Guid.Empty, publicId);
+            Assert.Equal(participants.Length, publicIds.Length);
+            Assert.DoesNotContain(Guid.Empty, publicIds);
             Assert.Equal(publicIds.Length, publicIds.Distinct().Count());
 
             string[] indexes = await harness.GetExplicitIndexNamesAsync();
