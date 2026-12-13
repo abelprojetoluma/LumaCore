@@ -144,6 +144,31 @@ public sealed partial class LumaCoreDbContext : DbContext
 	/// </summary>
 	public DbSet<UserEntity> Users { get; set; } = null!;
 
+	/// <summary>Persists tracked changes while protecting family audit records from mutation.</summary>
+	public override int SaveChanges(bool acceptAllChangesOnSuccess)
+	{
+		EnsureFamilyAuditEventsAreAppendOnly();
+		return base.SaveChanges(acceptAllChangesOnSuccess);
+	}
+
+	/// <summary>Asynchronously persists tracked changes while protecting family audit records from mutation.</summary>
+	public override Task<int> SaveChangesAsync(
+		bool acceptAllChangesOnSuccess,
+		CancellationToken cancellationToken = default)
+	{
+		EnsureFamilyAuditEventsAreAppendOnly();
+		return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+	}
+
+	private void EnsureFamilyAuditEventsAreAppendOnly()
+	{
+		if (ChangeTracker.Entries<FamilyAuditEventEntity>()
+			.Any(entry => entry.State is EntityState.Modified or EntityState.Deleted))
+		{
+			throw new InvalidOperationException("Family audit events are append-only and cannot be updated or deleted.");
+		}
+	}
+
 	/// <summary>
 	/// Configures context-level EF Core services.
 	/// </summary>
@@ -346,7 +371,7 @@ public sealed partial class LumaCoreDbContext : DbContext
 			entity.Property(e => e.Id).ValueGeneratedOnAdd();
 			entity.Property(e => e.PublicId).IsRequired();
 			entity.HasIndex(e => e.PublicId).IsUnique().HasDatabaseName("IX_Families_PublicId");
-			entity.Property(e => e.Name).HasMaxLength(120).IsRequired();
+			entity.Property(e => e.Name).HasMaxLength(EntityLimits.FamilyNameMaxLength).IsRequired();
 			entity.Property(e => e.Status).IsRequired().HasConversion<int>();
 			entity.Property(e => e.CreatedAtUtc).IsRequired();
 			entity.Property(e => e.UpdatedAtUtc).IsRequired();
@@ -364,8 +389,8 @@ public sealed partial class LumaCoreDbContext : DbContext
 			entity.Property(e => e.FamilyPublicId).IsRequired();
 			entity.Property(e => e.ActorAccountPublicId).IsRequired();
 			entity.Property(e => e.TargetAccountPublicId);
-			entity.Property(e => e.EventType).HasMaxLength(80).IsRequired();
-			entity.Property(e => e.DetailsJson);
+			entity.Property(e => e.EventType).HasMaxLength(EntityLimits.FamilyAuditEventTypeMaxLength).IsRequired();
+			entity.Property(e => e.DetailsJson).HasMaxLength(EntityLimits.FamilyAuditDetailsJsonMaxLength);
 			entity.Property(e => e.OccurredAtUtc).IsRequired();
 			entity.HasOne(e => e.Family).WithMany(f => f.AuditEvents)
 				.HasForeignKey(e => e.FamilyId).OnDelete(DeleteBehavior.Restrict);
