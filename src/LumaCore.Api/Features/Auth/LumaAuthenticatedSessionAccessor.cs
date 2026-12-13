@@ -35,9 +35,10 @@ internal sealed class LumaAuthenticatedSessionAccessor : ILumaAuthenticatedSessi
         if (principal?.Identity?.IsAuthenticated != true)
             return null;
 
+        // A display name is not a durable identity. Accept only the JWT subject
+        // (or its validated inbound-mapped equivalent), never Identity.Name.
         string? subject = principal.FindFirst("sub")?.Value
-            ?? principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
-            ?? principal.Identity?.Name;
+            ?? principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         string? tokenId = principal.FindFirst("jti")?.Value;
         string? expiryClaim = principal.FindFirst("exp")?.Value
             ?? principal.FindFirst(ClaimTypes.Expiration)?.Value;
