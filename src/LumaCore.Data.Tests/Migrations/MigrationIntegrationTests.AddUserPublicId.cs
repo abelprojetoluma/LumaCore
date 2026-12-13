@@ -74,7 +74,7 @@ public sealed partial class MigrationIntegrationTests
                 "legacy-user",
                 "LEGACY-USER",
                 "legacy-hash",
-                DBNull.Value);
+                "legacy@example.test");
 
             await harness.Migrator.MigrateAsync(AddUserPublicIdMigrationId);
 
