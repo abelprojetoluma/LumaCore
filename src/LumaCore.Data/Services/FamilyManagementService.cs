@@ -194,6 +194,35 @@ public sealed class FamilyManagementService : IFamilyManagementService
     }
 
     /// <inheritdoc/>
+    public async Task<bool> SetMemberRoleAsync(
+        Guid familyPublicId,
+        Guid ownerAccountPublicId,
+        Guid targetAccountPublicId,
+        FamilyRole newRole,
+        CancellationToken cancellationToken = default)
+    {
+        if (familyPublicId == Guid.Empty || ownerAccountPublicId == Guid.Empty || targetAccountPublicId == Guid.Empty ||
+            ownerAccountPublicId == targetAccountPublicId || newRole is not (FamilyRole.Administrator or FamilyRole.Member))
+            return false;
+
+        await using IDbContextTransaction tx = await mDbContext.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        var family = await mDbContext.Families.SingleOrDefaultAsync(f => f.PublicId == familyPublicId && f.Status == FamilyStatus.Active, cancellationToken).ConfigureAwait(false);
+        var owner = family is null ? null : await ActiveMembershipAsync(family.Id, ownerAccountPublicId, cancellationToken).ConfigureAwait(false);
+        var target = family is null ? null : await ActiveMembershipAsync(family.Id, targetAccountPublicId, cancellationToken).ConfigureAwait(false);
+        if (family is null || owner?.Role != FamilyRole.Owner || target is null || target.Role == FamilyRole.Owner || target.Role == newRole)
+            return false;
+
+        DateTime now = mTimeProvider.GetUtcNow().UtcDateTime;
+        target.Role = newRole;
+        target.UpdatedAtUtc = now;
+        family.UpdatedAtUtc = now;
+        AddAudit(family, ownerAccountPublicId, targetAccountPublicId, "membership.role_changed", now);
+        await mDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <inheritdoc/>
     public async Task<bool> TransferOwnershipAsync(Guid familyPublicId, Guid currentOwnerAccountPublicId, Guid newOwnerAccountPublicId, CancellationToken cancellationToken = default)
     {
         if (familyPublicId == Guid.Empty || currentOwnerAccountPublicId == Guid.Empty || newOwnerAccountPublicId == Guid.Empty || currentOwnerAccountPublicId == newOwnerAccountPublicId)
