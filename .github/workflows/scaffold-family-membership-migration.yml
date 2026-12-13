@@ -52,12 +52,6 @@ jobs:
             --context LumaCoreDbContext \
             --output-dir Migrations
 
-      - name: Restore solution
-        run: dotnet restore LumaCore.sln
-
-      - name: Validate generated migration
-        run: dotnet test LumaCore.sln --configuration Release --no-restore
-
       - name: Commit generated migration and snapshot
         shell: bash
         run: |
@@ -71,3 +65,10 @@ jobs:
           git add src/LumaCore.Data/Migrations
           git commit -m "db: scaffold family membership migration with EF Core"
           git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Restore solution
+        run: dotnet restore LumaCore.sln
+
+      - name: Validate generated migration
+        run: dotnet test LumaCore.sln --configuration Release --no-restore
+
