@@ -120,7 +120,12 @@ public sealed class FamilyManagementService : IFamilyManagementService
         await using IDbContextTransaction tx = await mDbContext.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         var family = await mDbContext.Families.SingleOrDefaultAsync(f => f.PublicId == familyPublicId && f.Status == FamilyStatus.Active, cancellationToken).ConfigureAwait(false);
         var actor = family is null ? null : await ActiveMembershipAsync(family.Id, actorAccountPublicId, cancellationToken).ConfigureAwait(false);
-        var target = family is null ? null : await ActiveMembershipAsync(family.Id, targetAccountPublicId, cancellationToken).ConfigureAwait(false);
+        var target = family is null ? null : await (
+            from membership in mDbContext.FamilyMemberships
+            join user in mDbContext.Users on membership.UserId equals user.Id
+            where membership.FamilyId == family.Id && user.PublicId == targetAccountPublicId
+                && membership.Status != FamilyMembershipStatus.Revoked
+            select membership).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         if (family is null || actor is null || target is null || actor.Role == FamilyRole.Member || target.Role == FamilyRole.Owner ||
             (actor.Role == FamilyRole.Administrator && target.Role != FamilyRole.Member))
             return false;
