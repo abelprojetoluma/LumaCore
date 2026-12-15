@@ -61,18 +61,37 @@ public sealed class WorldRuntimeTests
             await runtime.ProcessEventAsync(CreateEvent("event-2", 2)));
     }
 
+
+    [Fact]
+    public async Task FailedPersistenceDoesNotAdvanceInMemorySequence()
+    {
+        var store = new MemorySnapshotStore();
+        var runtime = new WorldRuntime(store);
+        await runtime.StartAsync("world-alpha");
+        store.FailWrites = true;
+
+        await Assert.ThrowsAsync<IOException>(async () =>
+            await runtime.ProcessEventAsync(CreateEvent("event-1", 1)));
+
+        Assert.Equal(0, runtime.LastSequence);
+        store.FailWrites = false;
+        Assert.True(await runtime.ProcessEventAsync(CreateEvent("event-1", 1)));
+        Assert.Equal(1, runtime.LastSequence);
+    }
+
     private static WorldEventEnvelope CreateEvent(string id, long sequence) =>
         new(id, "world-alpha", "world.tick", sequence, DateTimeOffset.UtcNow, "{}");
 
     private sealed class MemorySnapshotStore : IWorldSnapshotStore
     {
-        public WorldSnapshot? Snapshot { get; private set; }
+        public WorldSnapshot? Snapshot { get; private set; }\n        public bool FailWrites { get; set; }
 
         public ValueTask<WorldSnapshot?> LoadAsync(string worldId, CancellationToken cancellationToken = default) =>
             ValueTask.FromResult(Snapshot?.WorldId == worldId ? Snapshot : null);
 
         public ValueTask SaveAsync(WorldSnapshot snapshot, CancellationToken cancellationToken = default)
         {
+            if (FailWrites) throw new IOException("Simulated snapshot persistence failure.");
             Snapshot = snapshot;
             return ValueTask.CompletedTask;
         }
