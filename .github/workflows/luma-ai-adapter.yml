@@ -32,8 +32,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      # Prefer a dedicated read-only token when configured; otherwise use GITHUB_TOKEN.
-      # The package owner must grant this repository Actions read access to Luma.AI.Core.
       PACKAGE_TOKEN: ${{ secrets.LUMA_AI_PACKAGES_TOKEN || github.token }}
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
@@ -52,18 +50,13 @@ jobs:
             --name github-luma-ai --username "$PACKAGE_USER" \
             --password "$PACKAGE_TOKEN" --store-password-in-clear-text
 
-      - name: Verify published Luma.AI.Core preview package
-        run: |
-          dotnet nuget list source
-          echo "The restore step below verifies that Luma.AI.Core 2.0.0-preview.2 is readable."
-
       - name: Restore and build adapter
         run: |
           dotnet restore src/LumaCore.LumaAIAdapter/LumaCore.LumaAIAdapter.csproj
           dotnet build src/LumaCore.LumaAIAdapter/LumaCore.LumaAIAdapter.csproj --configuration Release --no-restore
 
       - name: Run adapter authorization tests
-        run: dotnet test src/LumaCore.LumaAIAdapter.Tests/LumaCore.LumaAIAdapter.Tests.csproj --configuration Release
+        run: dotnet test src/LumaCore.LumaAIAdapter.Tests/LumaCore.LumaAIAdapter.Tests.csproj --configuration Release --logger "console;verbosity=detailed"
 
       - name: Run LumaCore regression tests
         run: dotnet test LumaCore.sln --configuration Release
