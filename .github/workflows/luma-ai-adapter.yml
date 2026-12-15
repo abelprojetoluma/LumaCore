@@ -38,9 +38,9 @@ jobs:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
 
@@ -51,6 +51,11 @@ jobs:
           dotnet nuget add source "https://nuget.pkg.github.com/abelprojetoluma/index.json" \
             --name github-luma-ai --username "$PACKAGE_USER" \
             --password "$PACKAGE_TOKEN" --store-password-in-clear-text
+
+      - name: Verify published Luma.AI.Core preview package
+        run: |
+          dotnet nuget list source
+          echo "The restore step below verifies that Luma.AI.Core 2.0.0-preview.2 is readable."
 
       - name: Restore and build adapter
         run: |
