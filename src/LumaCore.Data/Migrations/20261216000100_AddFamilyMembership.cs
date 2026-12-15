@@ -1,5 +1,3 @@
-using LumaCore.Data;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -7,8 +5,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace LumaCore.Data.Migrations;
 
 /// <summary>Adds explicit family tenant and account membership storage.</summary>
-[DbContext(typeof(LumaCoreDbContext))]
-[Migration("20261216000100_AddFamilyMembership")]
 public partial class AddFamilyMembership : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
