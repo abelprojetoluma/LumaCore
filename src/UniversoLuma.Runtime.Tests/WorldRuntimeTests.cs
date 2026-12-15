@@ -63,6 +63,32 @@ public sealed class WorldRuntimeTests
     }
 
 
+
+    [Fact]
+    public async Task JsonFileStoreRestoresWorldAfterRuntimeRecreation()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "universo-luma-tests", Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = new JsonFileWorldSnapshotStore(directory);
+            var firstRuntime = new WorldRuntime(store);
+            await firstRuntime.StartAsync("world-persistent");
+            Assert.True(await firstRuntime.ProcessEventAsync(
+                new WorldEventEnvelope("event-persisted", "world-persistent", "world.tick", 1, DateTimeOffset.UtcNow, "{}")));
+
+            var secondRuntime = new WorldRuntime(new JsonFileWorldSnapshotStore(directory));
+            await secondRuntime.StartAsync("world-persistent");
+
+            Assert.Equal(1, secondRuntime.LastSequence);
+            Assert.False(await secondRuntime.ProcessEventAsync(
+                new WorldEventEnvelope("event-persisted", "world-persistent", "world.tick", 1, DateTimeOffset.UtcNow, "{}")));
+        }
+        finally
+        {
+            if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+        }
+    }
+
     [Fact]
     public async Task FailedPersistenceDoesNotAdvanceInMemorySequence()
     {
