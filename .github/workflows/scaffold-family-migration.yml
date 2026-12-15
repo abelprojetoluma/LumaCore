@@ -1,6 +1,7 @@
 name: Scaffold family identity migration
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - workstream/02-persistent-family-membership
@@ -9,6 +10,7 @@ on:
       - 'src/LumaCore.Data/Entities/FamilyMembershipEntity.cs'
       - 'src/LumaCore.Data/LumaCoreDbContext.cs'
       - 'src/LumaCore.Data/Entities/EntityIds.cs'
+      - 'src/LumaCore.Data.Tests/**/*.cs'
       - '.github/workflows/scaffold-family-migration.yml'
 
 permissions:
