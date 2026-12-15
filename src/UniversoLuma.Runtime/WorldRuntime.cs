@@ -25,6 +25,11 @@ public sealed class WorldRuntime(IWorldSnapshotStore snapshotStore)
         {
             if (IsStarted) throw new InvalidOperationException("World runtime is already started.");
             var snapshot = await _snapshotStore.LoadAsync(worldId, cancellationToken);
+            if (snapshot is null)
+                await _snapshotStore.SaveAsync(
+                    new WorldSnapshot(worldId, 0, Array.Empty<string>(), DateTimeOffset.UtcNow),
+                    cancellationToken);
+
             _worldId = worldId;
             LastSequence = snapshot?.LastSequence ?? 0;
             _processedEventIds.Clear();
@@ -32,8 +37,6 @@ public sealed class WorldRuntime(IWorldSnapshotStore snapshotStore)
                 foreach (var eventId in snapshot.ProcessedEventIds) _processedEventIds.Add(eventId);
             IsPaused = false;
             IsStarted = true;
-            if (snapshot is null)
-                await PersistAsync(cancellationToken);
         }
         finally { _gate.Release(); }
     }
@@ -64,16 +67,17 @@ public sealed class WorldRuntime(IWorldSnapshotStore snapshotStore)
             if (worldEvent.Sequence != LastSequence + 1)
                 throw new InvalidOperationException($"Expected event sequence {LastSequence + 1}, received {worldEvent.Sequence}.");
 
+            var nextEventIds = _processedEventIds.Append(worldEvent.EventId).ToArray();
+            await _snapshotStore.SaveAsync(
+                new WorldSnapshot(_worldId!, worldEvent.Sequence, nextEventIds, DateTimeOffset.UtcNow),
+                cancellationToken);
+
             _processedEventIds.Add(worldEvent.EventId);
             LastSequence = worldEvent.Sequence;
-            await PersistAsync(cancellationToken);
             return true;
         }
         finally { _gate.Release(); }
     }
-
-    private ValueTask PersistAsync(CancellationToken cancellationToken) =>
-        _snapshotStore.SaveAsync(new WorldSnapshot(_worldId!, LastSequence, _processedEventIds.ToArray(), DateTimeOffset.UtcNow), cancellationToken);
 
     private void EnsureStarted()
     {
