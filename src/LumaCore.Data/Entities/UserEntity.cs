@@ -241,4 +241,7 @@ public class UserEntity
 	///     </para>
 	/// </remarks>
 	public ICollection<UserRoleEntity> UserRoles { get; set; } = [];
+
+	/// <summary>Family memberships granted to this user.</summary>
+	public ICollection<FamilyMembershipEntity> FamilyMemberships { get; set; } = [];
 }
