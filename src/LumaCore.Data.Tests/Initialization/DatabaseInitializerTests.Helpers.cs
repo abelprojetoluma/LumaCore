@@ -67,7 +67,8 @@ public sealed partial class DatabaseInitializerTests
 		FirstMigrationId,
 		SecondMigrationId,
 		ThirdMigrationId,
-		FourthMigrationId
+		FourthMigrationId,
+		"20261215195532_AddFamilyMembership"
 	];
 
 	/// <summary>
