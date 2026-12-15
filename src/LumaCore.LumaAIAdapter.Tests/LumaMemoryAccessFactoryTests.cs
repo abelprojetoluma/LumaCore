@@ -29,7 +29,8 @@ public sealed class LumaMemoryAccessFactoryTests
 
         Assert.Single(messages);
         Assert.Equal("private message", messages[0].Content);
-        Assert.Equal(2, sessions.CallCount);
+        // One initial resolution plus one revalidation for Append and one for Read.
+        Assert.Equal(3, sessions.CallCount);
         Assert.Equal(3, memberships.CallCount);
         Assert.Equal(accountId.ToString("D"), store.LastScope?.PrincipalId);
         Assert.Equal(familyId.ToString("D"), store.LastScope?.FamilyId);
