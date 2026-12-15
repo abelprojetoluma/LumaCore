@@ -264,9 +264,9 @@ public sealed partial class LumaCoreDbContext : DbContext
 		// so alphabetical is the cheapest convention to maintain (no domain-grouping debates, easy to
 		// locate a single Configure*() method, additions slot in trivially).
 		ConfigureConversation(modelBuilder);
+		ConfigureConversationParticipant(modelBuilder);
 		ConfigureFamily(modelBuilder);
 		ConfigureFamilyMembership(modelBuilder);
-		ConfigureConversationParticipant(modelBuilder);
 		ConfigureMessage(modelBuilder);
 		ConfigureMessageGenerationMetadata(modelBuilder);
 		ConfigureModelEndpoint(modelBuilder);
