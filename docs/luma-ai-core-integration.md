@@ -10,16 +10,18 @@
 
 ## Integration sequence
 
-1. Publish a version of `Luma.AI.Core` and verify that the LumaCore repository can restore and compile against it.
+1. Publish `Luma.AI.Core 2.0.0-preview.2` and verify that LumaCore can restore it.
 2. Pin that exact published version centrally in `src/Directory.Packages.props`.
 3. Keep the dedicated adapter bound to the public package contracts and the host's validated session/family membership services.
 4. Register the adapter through the host's dependency-injection composition root, with one engine/facade per authorized conversation scope.
 5. Run tests for scope isolation, bounded history, deletion idempotency, authorization on every operation, revocation, and failure handling.
 6. Keep cross-device synchronization, multi-host coordination, encryption, and conflict resolution outside the SQLite package until their dedicated services are designed.
 
-## Package access
+## Package access and publication
 
-The previous adapter run reached GitHub Packages but failed with HTTP 403 during restore. The likely blocker is package access, not C# compilation. The package owner must grant the `abelprojetoluma/LumaCore` repository Actions **Read** access under the `Luma.AI.Core` package settings, or a dedicated read-only token must be stored as the LumaCore Actions secret `LUMA_AI_PACKAGES_TOKEN`.
+An earlier adapter run returned HTTP 403. The updated workflow now supports a dedicated read-token fallback, while the preferred configuration remains granting the `abelprojetoluma/LumaCore` repository Actions **Read** access in the `Luma.AI.Core` package settings.
+
+The latest adapter run can reach the package feed and sees `2.0.0-preview.1`, but cannot find the requested `2.0.0-preview.2`. Publish the latter from the Luma.AI Actions workflow before rerunning adapter validation.
 
 See [GitHub Packages access instructions](github-packages-access.md).
 
