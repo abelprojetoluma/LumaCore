@@ -12,6 +12,9 @@ namespace LumaCore.Data.Entities;
 /// <param name="Value">The underlying database identifier.</param>
 public readonly record struct ConversationId(long Value);
 
+/// <summary>Strongly-typed identifier for a <see cref="FamilyEntity"/>.</summary>
+public readonly record struct FamilyId(long Value);
+
 /// <summary>
 /// Strongly-typed identifier for a <see cref="ParticipantEntity"/>.
 /// </summary>
@@ -105,6 +108,10 @@ public readonly record struct ResourceOwnerId(long Value)
 
 // EF Core value converters that allow EF to transparently persist XxxId ↔ long in the database.
 // They are registered globally via ConfigureConventions in LumaCoreDbContext.
+
+/// <summary>EF Core value converter for <see cref="FamilyId"/>.</summary>
+sealed class FamilyIdConverter()
+	: ValueConverter<FamilyId, long>(id => id.Value, value => new FamilyId(value));
 
 /// <summary>EF Core value converter for <see cref="ConversationId"/>.</summary>
 sealed class ConversationIdConverter()

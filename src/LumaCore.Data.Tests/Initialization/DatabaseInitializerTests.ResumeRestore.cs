@@ -381,7 +381,7 @@ public sealed partial class DatabaseInitializerTests
 
 				// All migrations still applied (Phase 4 was skipped).
 				List<string> applied = [..await readCtx.Database.GetAppliedMigrationsAsync()];
-				Assert.Equal(AllMigrationIds.Length, applied.Count);
+				Assert.Equal(readCtx.Database.GetMigrations().Count(), applied.Count);
 			}
 			finally
 			{
