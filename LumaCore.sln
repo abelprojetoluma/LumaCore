@@ -3,6 +3,10 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 18
 VisualStudioVersion = 18.0.11205.157
 MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UniversoLuma.Runtime", "src\\UniversoLuma.Runtime\\UniversoLuma.Runtime.csproj", "{8A31DCA1-64EF-4F1B-8F10-19A6E1D8C401}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UniversoLuma.Runtime.Tests", "src\\UniversoLuma.Runtime.Tests\\UniversoLuma.Runtime.Tests.csproj", "{8A31DCA1-64EF-4F1B-8F10-19A6E1D8C402}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LumaCore.Core", "src\LumaCore.Core\LumaCore.Core.csproj", "{3AC3DC74-2A12-01DC-94F2-4C45752D6D21}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LumaCore.Api.Contracts", "src\LumaCore.Api.Contracts\LumaCore.Api.Contracts.csproj", "{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}"
@@ -166,6 +170,14 @@ Global
 		{3E306DBB-19E2-7D36-DCD6-585C6E525425}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{3E306DBB-19E2-7D36-DCD6-585C6E525425}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{3E306DBB-19E2-7D36-DCD6-585C6E525425}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8A31DCA1-64EF-4F1B-8F10-19A6E1D8C401}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8A31DCA1-64EF-4F1B-8F10-19A6E1D8C401}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8A31DCA1-64EF-4F1B-8F10-19A6E1D8C401}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8A31DCA1-64EF-4F1B-8F10-19A6E1D8C401}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8A31DCA1-64EF-4F1B-8F10-19A6E1D8C402}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8A31DCA1-64EF-4F1B-8F10-19A6E1D8C402}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8A31DCA1-64EF-4F1B-8F10-19A6E1D8C402}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8A31DCA1-64EF-4F1B-8F10-19A6E1D8C402}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
