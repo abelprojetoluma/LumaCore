@@ -19,9 +19,14 @@
 
 ## Package access and publication
 
-An earlier adapter run returned HTTP 403. The updated workflow now supports a dedicated read-token fallback, while the preferred configuration remains granting the `abelprojetoluma/LumaCore` repository Actions **Read** access in the `Luma.AI.Core` package settings.
+`Luma.AI.Core 2.0.0-preview.2` has now been published to GitHub Packages from the tested release branch.
 
-The latest adapter run can reach the package feed and sees `2.0.0-preview.1`, but cannot find the requested `2.0.0-preview.2`. Publish the latter from the Luma.AI Actions workflow before rerunning adapter validation.
+- Package workflow: [successful preview.2 publication](https://github.com/abelprojetoluma/Luma.Ai/actions/runs/49625133963).
+- The publication run passed restore, the full Release test suite, package creation, package-content inspection, and the GitHub Packages push.
+- The adapter validation workflow has been updated to use the current setup-dotnet actions and verify the published package through the consuming repository's package feed.
+- The adapter workflow must still complete its package restore/build, authorization tests, and LumaCore regression tests before this integration is accepted.
+
+The preferred package access configuration is granting the `abelprojetoluma/LumaCore` repository Actions **Read** access in the `Luma.AI.Core` package settings. The workflow supports a dedicated read-only token as a fallback.
 
 See [GitHub Packages access instructions](github-packages-access.md).
 
