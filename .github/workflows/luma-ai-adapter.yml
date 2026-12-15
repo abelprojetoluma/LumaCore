@@ -18,9 +18,9 @@ concurrency:
 
 jobs:
   verify-package-access:
-    name: Authenticate and restore Luma.AI.Core
+    name: Restore package and validate LumaCore baseline
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
@@ -61,7 +61,7 @@ jobs:
           cd "$RUNNER_TEMP/luma-ai-package-probe"
           dotnet new classlib --framework net10.0 --no-restore
 
-      - name: Restore Luma.AI.Core from GitHub Packages
+      - name: Restore and compile Luma.AI.Core package
         shell: bash
         run: |
           cd "$RUNNER_TEMP/luma-ai-package-probe"
@@ -71,5 +71,11 @@ jobs:
           dotnet restore
           dotnet build --configuration Release --no-restore
 
-      - name: Report verified package
-        run: echo "Successfully restored and compiled Luma.AI.Core $PACKAGE_VERSION from GitHub Packages."
+      - name: Run LumaCore core tests
+        run: dotnet test src/LumaCore.Core.Tests/LumaCore.Core.Tests.csproj --configuration Release
+
+      - name: Build LumaCore API host
+        run: dotnet build src/LumaCore.Api/LumaCore.Api.csproj --configuration Release
+
+      - name: Report verified package and baseline
+        run: echo "Luma.AI.Core $PACKAGE_VERSION restored and compiled; LumaCore core tests and API build passed."
