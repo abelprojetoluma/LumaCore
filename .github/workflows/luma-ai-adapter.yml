@@ -1,0 +1,75 @@
+name: Luma.AI package connection
+
+on:
+  workflow_dispatch:
+    inputs:
+      package_version:
+        description: "Published Luma.AI.Core NuGet version to verify"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: luma-ai-package-connection
+  cancel-in-progress: false
+
+jobs:
+  verify-package-access:
+    name: Authenticate and restore Luma.AI.Core
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      PACKAGE_VERSION: ${{ inputs.package_version }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - name: Checkout LumaCore
+        uses: actions/checkout@v6
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Configure private GitHub Packages feed
+        shell: bash
+        run: |
+          dotnet nuget add source \
+            "https://nuget.pkg.github.com/abelprojetoluma/index.json" \
+            --name github-luma-packages \
+            --username "${GITHUB_ACTOR}" \
+            --password "${GITHUB_TOKEN}" \
+            --store-password-in-clear-text
+
+      - name: Validate package version input
+        shell: bash
+        run: |
+          if [[ ! "$PACKAGE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid NuGet version: $PACKAGE_VERSION" >&2
+            exit 1
+          fi
+
+      - name: Create isolated package probe
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/luma-ai-package-probe"
+          cd "$RUNNER_TEMP/luma-ai-package-probe"
+          dotnet new classlib --framework net10.0 --no-restore
+
+      - name: Restore Luma.AI.Core from GitHub Packages
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/luma-ai-package-probe"
+          dotnet add package Luma.AI.Core \
+            --version "$PACKAGE_VERSION" \
+            --source github-luma-packages
+          dotnet restore
+          dotnet build --configuration Release --no-restore
+
+      - name: Report verified package
+        run: echo "Successfully restored and compiled Luma.AI.Core $PACKAGE_VERSION from GitHub Packages."
