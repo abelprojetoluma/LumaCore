@@ -1,28 +1,38 @@
 # Frente 5 — Cliente Android inicial
 
 ## Objetivo
-Entregar o primeiro cliente Android funcional conectado à API autenticada do Projeto Luma.
+Entregar o primeiro cliente Android conectado à API autenticada do Projeto Luma.
 
-## Contratos e dependências
-- Consumir os DTOs compartilhados de chat e os endpoints versionados do LumaCore.
-- O fluxo de login existente é `POST /api/v1/auth/login`; logout autenticado é `POST /api/v1/auth/logout`.
-- O endpoint de chat ainda precisa ser implementado e validado na Frente 3. Até lá, o cliente deve usar mock local para desenvolvimento visual, sem simular sucesso de servidor.
-- O aplicativo nunca se conecta diretamente ao provedor de IA e nunca contém credenciais do provedor.
+## Implementado nesta etapa
+- Projeto Android nativo Kotlin + Jetpack Compose em `android/`.
+- Tela inicial de login integrada a `POST /api/v1/auth/login`.
+- Armazenamento local do access token usando AndroidX EncryptedSharedPreferences.
+- Interceptor HTTP que envia o token como Bearer.
+- Ação de logout que chama `POST /api/v1/auth/logout` e limpa a sessão local.
+- Tela de conversa com estados de carregamento e erro.
+- DTOs Android compatíveis com o contrato compartilhado de chat.
+- URL da API configurável por `-PLUMA_API_BASE_URL=...`; HTTPS é exigido, com exceção restrita ao bridge local do emulador.
+- Workflow GitHub Actions para montar o APK de debug.
 
-## Entregas do cliente
-1. Estrutura de projeto Android e build reproduzível em GitHub Actions.
-2. Login e logout com tratamento de sessão expirada.
-3. Armazenamento seguro da sessão usando armazenamento protegido pelo Android.
-4. Tela de conversa com envio, recebimento e estados de carregamento/erro.
-5. Endereço da API configurável por ambiente e HTTPS obrigatório fora do desenvolvimento local.
-6. Testes para serialização dos contratos, sessão e tratamento de falhas de rede.
-7. Instruções para gerar APK de debug e validar em dispositivo.
+## Arquivos principais
+- `android/settings.gradle.kts`
+- `android/app/build.gradle.kts`
+- `android/app/src/main/java/com/luma/project/MainActivity.kt`
+- `android/app/src/main/java/com/luma/project/LumaApi.kt`
+- `android/app/src/main/java/com/luma/project/LumaSessionStore.kt`
+- `.github/workflows/android-client.yml`
 
-## Critérios de aceite
-- App autentica no servidor e envia mensagem pelo fluxo Luma.AI.
-- Resposta aparece na conversa e memória permanece no servidor.
-- Falhas de rede e expiração de sessão são tratadas explicitamente.
-- Build Android reproduzível e teste documentado em dispositivo.
+## Dependência pendente
+O cliente chama `POST /api/v1/chat/messages`, endpoint que ainda precisa ser implementado e integrado pela Frente 3. O login já pode ser validado contra o host atual, mas o chat ponta a ponta depende do endpoint e da integração Luma.AI.
 
-## Regra de integração
-Desenvolver contra contratos versionados e mocks de API enquanto o host evolui. Não duplicar regras de identidade, autorização ou memória no aplicativo.
+## Critérios de aceite restantes
+- Build Android reproduzível e workflow verde.
+- Testes para serialização, sessão e falhas de rede.
+- Endpoint de chat disponível no LumaCore.
+- APK de debug instalado e validado em dispositivo real.
+
+## Segurança e integração
+- O aplicativo não contém credenciais do provedor de IA.
+- O token fica em armazenamento criptografado do Android.
+- Não desabilitar validação TLS.
+- Não duplicar regras de identidade, autorização ou memória no cliente.
