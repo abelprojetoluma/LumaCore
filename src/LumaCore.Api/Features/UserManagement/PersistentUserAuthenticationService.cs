@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: MIT
 // Project: https://github.com/LumaCoreTech/LumaCore
 
-using System.Globalization;
-
 using LumaCore.Core.Cryptography;
 using LumaCore.Data;
 using LumaCore.Data.Entities;
@@ -19,13 +17,16 @@ sealed class PersistentUserAuthenticationService : IUserAuthenticationService
 {
 	private readonly LumaCoreDbContext mDbContext;
 	private readonly IPasswordHasher mPasswordHasher;
+	private readonly TimeProvider mTimeProvider;
 
 	public PersistentUserAuthenticationService(
 		LumaCoreDbContext dbContext,
-		IPasswordHasher passwordHasher)
+		IPasswordHasher passwordHasher,
+		TimeProvider timeProvider)
 	{
 		mDbContext = dbContext;
 		mPasswordHasher = passwordHasher;
+		mTimeProvider = timeProvider;
 	}
 
 	public async Task<AuthenticatedUser?> AuthenticateAsync(
@@ -69,7 +70,7 @@ sealed class PersistentUserAuthenticationService : IUserAuthenticationService
 		if (!verified)
 			return null;
 
-		DateTime now = DateTime.UtcNow;
+		DateTime now = mTimeProvider.GetUtcNow().UtcDateTime;
 		user.LastLoginAtUtc = now;
 		if (needsRehash)
 			user.PasswordHash = mPasswordHasher.Hash(password.AsSpan());
