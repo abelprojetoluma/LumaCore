@@ -55,6 +55,12 @@ public sealed partial class LumaCoreDbContext : DbContext
 	/// </summary>
 	public DbSet<ConversationEntity> Conversations { get; set; } = null!;
 
+	/// <summary>Gets family records.</summary>
+	public DbSet<FamilyEntity> Families { get; set; } = null!;
+
+	/// <summary>Gets family membership records.</summary>
+	public DbSet<FamilyMembershipEntity> FamilyMemberships { get; set; } = null!;
+
 	/// <summary>
 	/// Gets or sets the <see cref="DbSet{TEntity}"/> for message generation metadata.
 	/// </summary>
@@ -197,6 +203,10 @@ public sealed partial class LumaCoreDbContext : DbContext
 			.HaveConversion<UtcDateTimeConverter>();
 
 		configurationBuilder
+			.Properties<FamilyId>()
+			.HaveConversion<FamilyIdConverter>();
+
+		configurationBuilder
 			.Properties<ConversationId>()
 			.HaveConversion<ConversationIdConverter>();
 
@@ -254,6 +264,8 @@ public sealed partial class LumaCoreDbContext : DbContext
 		// so alphabetical is the cheapest convention to maintain (no domain-grouping debates, easy to
 		// locate a single Configure*() method, additions slot in trivially).
 		ConfigureConversation(modelBuilder);
+		ConfigureFamily(modelBuilder);
+		ConfigureFamilyMembership(modelBuilder);
 		ConfigureConversationParticipant(modelBuilder);
 		ConfigureMessage(modelBuilder);
 		ConfigureMessageGenerationMetadata(modelBuilder);
@@ -1173,6 +1185,42 @@ public sealed partial class LumaCoreDbContext : DbContext
 
 			// --- 6. Collection navigation properties (configured from the owning side:
 			//        GenerationMetadata) ---
+		});
+	}
+
+	/// <summary>Configures persistent family records.</summary>
+	private static void ConfigureFamily(ModelBuilder modelBuilder)
+	{
+		modelBuilder.Entity<FamilyEntity>(entity =>
+		{
+			entity.ToTable("Families");
+			entity.HasKey(e => e.Id);
+			entity.Property(e => e.Id).ValueGeneratedOnAdd();
+			entity.Property(e => e.PublicId).IsRequired();
+			entity.HasIndex(e => e.PublicId).IsUnique().HasDatabaseName("IX_Families_PublicId");
+			entity.Property(e => e.Name).HasMaxLength(100).IsRequired();
+			entity.Property(e => e.CreatedAtUtc).IsRequired();
+		});
+	}
+
+	/// <summary>Configures server-authoritative family memberships.</summary>
+	private static void ConfigureFamilyMembership(ModelBuilder modelBuilder)
+	{
+		modelBuilder.Entity<FamilyMembershipEntity>(entity =>
+		{
+			entity.ToTable("FamilyMemberships");
+			entity.HasKey(e => new { e.FamilyId, e.UserId });
+			entity.HasOne(e => e.Family).WithMany(f => f.Memberships)
+				.HasForeignKey(e => e.FamilyId).OnDelete(DeleteBehavior.Cascade);
+			entity.HasOne(e => e.User).WithMany(u => u.FamilyMemberships)
+				.HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Restrict);
+			entity.HasIndex(e => new { e.UserId, e.Status })
+				.HasDatabaseName("IX_FamilyMemberships_UserId_Status");
+			entity.Property(e => e.Role).IsRequired();
+			entity.Property(e => e.Status).IsRequired();
+			entity.Property(e => e.InvitedAtUtc);
+			entity.Property(e => e.JoinedAtUtc);
+			entity.Property(e => e.EndedAtUtc);
 		});
 	}
 
