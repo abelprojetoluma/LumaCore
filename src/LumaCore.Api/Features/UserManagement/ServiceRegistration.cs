@@ -3,7 +3,6 @@
 // Project: https://github.com/LumaCoreTech/LumaCore
 
 using LumaCore.Core.Cryptography;
-using Microsoft.Extensions.Options;
 
 namespace LumaCore.Api.Features.UserManagement;
 
@@ -31,7 +30,7 @@ static class ServiceRegistration
 					options.ThrowIfInvalid();
 					return true;
 				}
-				catch (System.ComponentModel.DataAnnotations.ValidationException)
+				catch (global::System.ComponentModel.DataAnnotations.ValidationException)
 				{
 					return false;
 				}
