@@ -11,6 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace LumaCore.Data.Migrations
 {
     [DbContext(typeof(LumaCoreDbContext))]
+    [Migration("20261216000100_AddFamilyMembership")]
     partial class AddFamilyMembership
     {
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
