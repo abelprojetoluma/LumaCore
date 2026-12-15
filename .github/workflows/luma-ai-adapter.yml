@@ -56,7 +56,15 @@ jobs:
           dotnet build src/LumaCore.LumaAIAdapter/LumaCore.LumaAIAdapter.csproj --configuration Release --no-restore
 
       - name: Run adapter authorization tests
-        run: dotnet test src/LumaCore.LumaAIAdapter.Tests/LumaCore.LumaAIAdapter.Tests.csproj --configuration Release --logger "console;verbosity=detailed"
+        run: dotnet test src/LumaCore.LumaAIAdapter.Tests/LumaCore.LumaAIAdapter.Tests.csproj --configuration Release --report-trx
+
+      - name: Upload adapter test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: luma-ai-adapter-test-results
+          path: src/LumaCore.LumaAIAdapter.Tests/TestResults/**
+          if-no-files-found: ignore
 
       - name: Run LumaCore regression tests
         run: dotnet test LumaCore.sln --configuration Release
