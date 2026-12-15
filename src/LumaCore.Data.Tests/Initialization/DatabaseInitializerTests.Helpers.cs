@@ -58,20 +58,6 @@ public sealed partial class DatabaseInitializerTests
 	private const string FourthMigrationId = "20260411201732_AddResources";
 
 	/// <summary>
-	/// All migration IDs in chronological order.
-	/// Update this array when adding new migrations.
-	/// </summary>
-	// ReSharper disable once InconsistentNaming
-	private static readonly string[] AllMigrationIds =
-	[
-		FirstMigrationId,
-		SecondMigrationId,
-		ThirdMigrationId,
-		FourthMigrationId,
-		"20261215195532_AddFamilyMembership"
-	];
-
-	/// <summary>
 	/// Encapsulates a fully wired <see cref="DatabaseInitializer"/> with a real database and all required
 	/// services registered in DI. Disposing the harness tears down the service provider and cleans up the
 	/// test database (file deletion for SQLite, <c>EnsureDeleted</c> for external providers).
@@ -501,7 +487,8 @@ public sealed partial class DatabaseInitializerTests
 		try
 		{
 			List<string> applied = [..await dbContext.Database.GetAppliedMigrationsAsync()];
-			Assert.Equal(AllMigrationIds.Order(), applied.Order());
+			string[] expected = dbContext.Database.GetMigrations().Order().ToArray();
+			Assert.Equal(expected, applied.Order());
 
 			List<string> pending = [..await dbContext.Database.GetPendingMigrationsAsync()];
 			Assert.Empty(pending);
@@ -519,6 +506,19 @@ public sealed partial class DatabaseInitializerTests
 	/// pending (via <see cref="AssertAllMigrationsAppliedAsync"/>).
 	/// </summary>
 	/// <param name="harness">The test harness providing status and scoped DB access.</param>
+	private static async Task<string[]> GetAllMigrationIdsAsync(TestHarness harness)
+	{
+		(AsyncServiceScope scope, LumaCoreDbContext dbContext) = harness.CreateScopedDbContext();
+		try
+		{
+			return dbContext.Database.GetMigrations().ToArray();
+		}
+		finally
+		{
+			await scope.DisposeAsync();
+		}
+	}
+
 	private static Task AssertCompletedAsync(TestHarness harness)
 	{
 		AssertCompletedStatus(harness.Status);
