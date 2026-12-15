@@ -22,6 +22,27 @@ namespace LumaCore.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("LumaCore.Data.Entities.FamilyEntity", b =>
+                {
+                    b.Property<Guid>("Id").HasColumnType("uniqueidentifier");
+                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2");
+                    b.Property<string>("Name").IsRequired().HasMaxLength(100).HasColumnType("nvarchar(100)");
+                    b.HasKey("Id");
+                    b.ToTable("Families", (string)null);
+                });
+
+            modelBuilder.Entity("LumaCore.Data.Entities.FamilyMembershipEntity", b =>
+                {
+                    b.Property<Guid>("FamilyId").HasColumnType("uniqueidentifier");
+                    b.Property<long>("UserId").HasColumnType("bigint");
+                    b.Property<bool>("IsActive").HasColumnType("bit");
+                    b.Property<DateTime>("JoinedAtUtc").HasColumnType("datetime2");
+                    b.Property<DateTime?>("RevokedAtUtc").HasColumnType("datetime2");
+                    b.HasKey("FamilyId", "UserId");
+                    b.HasIndex("UserId", "IsActive").HasDatabaseName("IX_FamilyMemberships_UserId_IsActive");
+                    b.ToTable("FamilyMemberships", (string)null);
+                });
+
             modelBuilder.Entity("LumaCore.Data.Entities.ConversationEntity", b =>
                 {
                     b.Property<long>("Id")
@@ -849,6 +870,24 @@ namespace LumaCore.Data.Migrations
                     b.Navigation("Persona");
                 });
 
+            modelBuilder.Entity("LumaCore.Data.Entities.FamilyMembershipEntity", b =>
+                {
+                    b.HasOne("LumaCore.Data.Entities.FamilyEntity", "Family")
+                        .WithMany("Memberships")
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LumaCore.Data.Entities.UserEntity", "User")
+                        .WithMany("FamilyMemberships")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Family");
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("LumaCore.Data.Entities.UserEntity", b =>
                 {
                     b.HasOne("LumaCore.Data.Entities.ParticipantEntity", "Participant")
@@ -933,11 +972,18 @@ namespace LumaCore.Data.Migrations
             modelBuilder.Entity("LumaCore.Data.Entities.RoleEntity", b =>
                 {
                     b.Navigation("UserRoles");
+
+                    b.Navigation("FamilyMemberships");
                 });
 
             modelBuilder.Entity("LumaCore.Data.Entities.SystemPromptEntity", b =>
                 {
                     b.Navigation("GenerationMetadata");
+                });
+
+            modelBuilder.Entity("LumaCore.Data.Entities.FamilyEntity", b =>
+                {
+                    b.Navigation("Memberships");
                 });
 
             modelBuilder.Entity("LumaCore.Data.Entities.UserEntity", b =>
