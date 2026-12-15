@@ -3,6 +3,7 @@
 // Project: https://github.com/LumaCoreTech/LumaCore
 
 using LumaCore.Core.Cryptography;
+using Microsoft.Extensions.Options;
 
 namespace LumaCore.Api.Features.UserManagement;
 
@@ -13,13 +14,16 @@ static class ServiceRegistration
 {
 	public static WebApplicationBuilder AddUserManagementFeature(this WebApplicationBuilder builder)
 	{
-		builder.Services.AddUserManagementFeatureCore();
+		builder.Services.AddUserManagementFeatureCore(builder.Configuration);
 		return builder;
 	}
 
-	public static IServiceCollection AddUserManagementFeatureCore(this IServiceCollection services)
+	public static IServiceCollection AddUserManagementFeatureCore(
+		this IServiceCollection services,
+		IConfiguration configuration)
 	{
 		services.AddOptions<PasswordHashingOptions>()
+			.Bind(configuration.GetSection(PasswordHashingOptions.SectionName))
 			.Validate(options =>
 			{
 				try
