@@ -7,17 +7,24 @@ namespace LumaCore.Data.Entities;
 /// <summary>Role granted to a user within one family.</summary>
 public enum FamilyMembershipRole
 {
+	/// <summary>Owns and administers the family.</summary>
 	Owner = 0,
+	/// <summary>Adult member with delegated family permissions.</summary>
 	Adult = 1,
+	/// <summary>Standard family member.</summary>
 	Member = 2
 }
 
 /// <summary>Lifecycle state of a family membership.</summary>
 public enum FamilyMembershipStatus
 {
+	/// <summary>Invitation exists but has not been accepted.</summary>
 	Invited = 0,
+	/// <summary>Membership is active.</summary>
 	Active = 1,
+	/// <summary>Membership is temporarily disabled.</summary>
 	Suspended = 2,
+	/// <summary>Membership has been removed.</summary>
 	Removed = 3
 }
 
