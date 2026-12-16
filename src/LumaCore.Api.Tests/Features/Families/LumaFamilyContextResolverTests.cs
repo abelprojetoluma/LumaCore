@@ -13,6 +13,8 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Time.Testing;
 
+using Xunit;
+
 namespace LumaCore.Api.Tests.Features.Families;
 
 public sealed class LumaFamilyContextResolverTests
