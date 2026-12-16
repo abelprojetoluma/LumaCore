@@ -5,6 +5,7 @@ on:
   pull_request:
     branches:
       - workstream/04-persistent-authentication
+      - feature/persisted-family-context-resolver
     paths:
       - 'src/LumaCore.Api/Features/UserManagement/**'
       - 'src/LumaCore.Api/Features/Auth/EndpointMapping.cs'
@@ -15,6 +16,7 @@ on:
   push:
     branches:
       - workstream/04-persistent-authentication
+      - feature/persisted-family-context-resolver
     paths:
       - 'src/LumaCore.Api/Features/UserManagement/**'
       - 'src/LumaCore.Api/Features/Auth/EndpointMapping.cs'
