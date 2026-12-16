@@ -1,0 +1,47 @@
+name: Family invitation lifecycle validation
+
+on:
+  pull_request:
+    branches:
+      - feature/controlled-account-provisioning
+    paths:
+      - 'src/LumaCore.Api/Features/UserManagement/**'
+      - 'src/LumaCore.Api.Tests/Features/UserManagement/**'
+      - 'src/LumaCore.Data/Entities/**'
+      - 'src/LumaCore.Data/LumaCoreDbContext.cs'
+      - 'src/LumaCore.Data/Migrations/**'
+      - '.github/workflows/family-invitation-lifecycle.yml'
+  push:
+    branches:
+      - feature/invitation-acceptance-lifecycle-contract
+    paths:
+      - 'src/LumaCore.Api/Features/UserManagement/**'
+      - 'src/LumaCore.Api.Tests/Features/UserManagement/**'
+      - 'src/LumaCore.Data/Entities/**'
+      - 'src/LumaCore.Data/LumaCoreDbContext.cs'
+      - 'src/LumaCore.Data/Migrations/**'
+      - '.github/workflows/family-invitation-lifecycle.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: family-invitation-lifecycle-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore
+        run: dotnet restore LumaCore.sln
+      - name: Build
+        run: dotnet build LumaCore.sln --no-restore --configuration Release
+      - name: Test invitation and provisioning API
+        run: dotnet test src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj --no-build --configuration Release --filter "Category=UserManagement" --verbosity normal
