@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // Project: https://github.com/LumaCoreTech/LumaCore
 
+using System.Globalization;
 using System.Security.Claims;
 
 using LumaCore.Api.Features.Auth;
@@ -34,19 +35,36 @@ sealed class LumaFamilyContextResolver : ILumaFamilyContextResolver
     public async Task<LumaFamilyContext?> ResolveAsync(
         ClaimsPrincipal principal,
         Guid selectedFamilyId,
-        string sessionId,
-        DateTimeOffset expiresAtUtc,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(principal);
-        if (selectedFamilyId == Guid.Empty || string.IsNullOrWhiteSpace(sessionId) ||
-            expiresAtUtc <= mTimeProvider.GetUtcNow())
+
+        // This resolver is called after JWT bearer validation. Do not accept a principal
+        // that merely contains attacker-supplied claims but is not authenticated.
+        if (principal.Identity?.IsAuthenticated != true || selectedFamilyId == Guid.Empty)
             return null;
 
         string? subject = principal.FindFirst("sub")?.Value
             ?? principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
-            ?? principal.Identity?.Name;
-        if (string.IsNullOrWhiteSpace(subject))
+            ?? principal.Identity.Name;
+        string? sessionId = principal.FindFirst("jti")?.Value;
+        string? expiryClaim = principal.FindFirst("exp")?.Value;
+
+        if (string.IsNullOrWhiteSpace(subject) || string.IsNullOrWhiteSpace(sessionId) ||
+            !long.TryParse(expiryClaim, NumberStyles.None, CultureInfo.InvariantCulture, out long expirySeconds))
+            return null;
+
+        DateTimeOffset expiresAtUtc;
+        try
+        {
+            expiresAtUtc = DateTimeOffset.FromUnixTimeSeconds(expirySeconds);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return null;
+        }
+
+        if (expiresAtUtc <= mTimeProvider.GetUtcNow())
             return null;
 
         if (await mTokenRevocation.IsRevokedAsync(sessionId, cancellationToken).ConfigureAwait(false))
