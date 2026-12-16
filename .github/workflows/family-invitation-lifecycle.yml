@@ -43,8 +43,8 @@ jobs:
         run: dotnet restore LumaCore.sln
       - name: Build
         run: dotnet build LumaCore.sln --no-restore --configuration Release
-      - name: Test invitation and provisioning API
-        run: dotnet test src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj --no-build --configuration Release --filter "Category=UserManagement" --verbosity normal
+      - name: Test API suite
+        run: dotnet test src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj --no-build --configuration Release --verbosity normal
 
       - name: Upload test diagnostics on failure
         if: failure()
