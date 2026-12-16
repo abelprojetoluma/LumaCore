@@ -4,9 +4,14 @@ on:
   pull_request:
     branches:
       - feature/controlled-account-provisioning
+      - feature/invitation-acceptance-lifecycle-contract
     paths:
       - 'src/LumaCore.Api/Features/UserManagement/**'
+      - 'src/LumaCore.Api/Features/Families/**'
+      - 'src/LumaCore.Api/Features/Auth/ServiceRegistration.cs'
       - 'src/LumaCore.Api.Tests/Features/UserManagement/**'
+      - 'src/LumaCore.Api.Tests/Features/Families/**'
+      - 'src/LumaCore.Api.Tests/Features/Auth/**'
       - 'src/LumaCore.Data/Entities/**'
       - 'src/LumaCore.Data/LumaCoreDbContext.cs'
       - 'src/LumaCore.Data/Migrations/**'
@@ -14,9 +19,14 @@ on:
   push:
     branches:
       - feature/invitation-acceptance-lifecycle-contract
+      - fix/immutable-userid-family-context
     paths:
       - 'src/LumaCore.Api/Features/UserManagement/**'
+      - 'src/LumaCore.Api/Features/Families/**'
+      - 'src/LumaCore.Api/Features/Auth/ServiceRegistration.cs'
       - 'src/LumaCore.Api.Tests/Features/UserManagement/**'
+      - 'src/LumaCore.Api.Tests/Features/Families/**'
+      - 'src/LumaCore.Api.Tests/Features/Auth/**'
       - 'src/LumaCore.Data/Entities/**'
       - 'src/LumaCore.Data/LumaCoreDbContext.cs'
       - 'src/LumaCore.Data/Migrations/**'

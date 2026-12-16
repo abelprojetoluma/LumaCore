@@ -79,6 +79,8 @@ static class ServiceRegistration
 			.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 			.AddJwtBearer(options =>
 			{
+				// Preserve literal JWT claim names so authorization can consume only the validated 'sub'.
+				options.MapInboundClaims = false;
 				options.Events = new JwtBearerEvents
 				{
 					// Extract the JWT from an HttpOnly cookie when no Authorization header is present.

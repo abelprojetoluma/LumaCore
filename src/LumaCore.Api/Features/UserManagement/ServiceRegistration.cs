@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // Project: https://github.com/LumaCoreTech/LumaCore
 
+using LumaCore.Api.Features.Families;
 using LumaCore.Core.Cryptography;
 
 namespace LumaCore.Api.Features.UserManagement;
@@ -39,6 +40,7 @@ static class ServiceRegistration
 
 		services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
 		services.AddScoped<IUserAuthenticationService, PersistentUserAuthenticationService>();
+		services.AddScoped<ILumaFamilyContextResolver, LumaFamilyContextResolver>();
 		services.AddScoped<IFamilyAccountProvisioningService, FamilyAccountProvisioningService>();
 		services.AddOptions<FamilyInvitationOptions>()
 			.Bind(configuration.GetSection(FamilyInvitationOptions.SectionName))
