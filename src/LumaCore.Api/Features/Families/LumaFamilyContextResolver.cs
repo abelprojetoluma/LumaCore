@@ -101,13 +101,14 @@ sealed class LumaFamilyContextResolver : ILumaFamilyContextResolver
 		if (await mTokenRevocation.IsRevokedAsync(context.TokenId, cancellationToken).ConfigureAwait(false))
 			return false;
 
+		UserId contextUserId = new(context.UserId);
 		return await mDbContext.FamilyMemberships
 			.AsNoTracking()
 			.AnyAsync(membership =>
 				membership.Family != null &&
 				membership.Family.PublicId == context.FamilyId &&
 				membership.Status == FamilyMembershipStatus.Active &&
-				membership.UserId.Value == context.UserId &&
+				membership.UserId == contextUserId &&
 				membership.User != null &&
 				membership.User.Participant != null &&
 				membership.User.Participant.PublicId == context.ParticipantId,
