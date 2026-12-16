@@ -1,6 +1,6 @@
 # Invitation acceptance and account setup lifecycle
 
-Status: contract for the next implementation milestone. This document does not claim that token persistence, delivery, acceptance, or password setup is implemented.
+Status: implementation contract for the current invitation lifecycle workstream. The first code slice is now present in PR #19: persistent token digests, host-authorized issue/resend, one-time acceptance, atomic membership activation/password update, and SQLite tests. Delivery, public endpoints, rate limiting, production authorization registration, and PostgreSQL/SQL Server validation remain incomplete.
 
 ## Goals
 
@@ -97,4 +97,4 @@ The unique digest index must be enforced by every supported provider. Avoid prov
 
 ## Current implementation boundary
 
-The existing PR #18 provisioning slice only creates an invited user/participant/membership with a random placeholder password hash. It does not yet implement this invitation lifecycle. Do not treat an invited account as usable, do not enable a public endpoint, and do not merge the workstream until the requirements above are implemented and validated.
+PR #18 creates the invited user/participant/membership with a random placeholder password hash. PR #19 now implements the initial invitation token persistence and acceptance service. The host must still supply a real persisted-membership authorizer and private delivery adapter; no public endpoint is mapped. Do not treat an invited account as usable until the token is accepted, and do not merge the workstream until the remaining provider, authorization, delivery, and combined authentication requirements above are implemented and validated.
