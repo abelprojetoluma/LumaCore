@@ -2,10 +2,9 @@
 // SPDX-License-Identifier: MIT
 // Project: https://github.com/LumaCoreTech/LumaCore
 
+using System.Data;
 using System.Security.Claims;
 using System.Security.Cryptography;
-using System.Text;
-
 using LumaCore.Core.Cryptography;
 using LumaCore.Data;
 using LumaCore.Data.Entities;
@@ -101,7 +100,7 @@ sealed class FamilyInvitationService
 			return new FamilyInvitationIssueResult(FamilyInvitationIssueStatus.UnauthorizedOrUnavailable);
 
 		await using var transaction = await mDbContext.Database
-			.BeginTransactionAsync(cancellationToken)
+			.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
 			.ConfigureAwait(false);
 
 		if (!await mAuthorizer.CanInviteMemberAsync(caller, familyPublicId, cancellationToken)
