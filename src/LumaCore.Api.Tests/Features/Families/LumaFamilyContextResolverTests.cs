@@ -28,10 +28,8 @@ public sealed class LumaFamilyContextResolverTests
         var resolver = new LumaFamilyContextResolver(database.Db, revocation, database.Clock);
 
         LumaFamilyContext? context = await resolver.ResolveAsync(
-            CreatePrincipal("Family.Member"),
-            database.FamilyId,
-            "session-1",
-            sNow.AddMinutes(10));
+            CreatePrincipal("Family.Member", sNow.AddMinutes(10), "session-1"),
+            database.FamilyId);
 
         Assert.NotNull(context);
         Assert.Equal(database.FamilyId.ToString("N"), context.FamilyId);
@@ -49,10 +47,8 @@ public sealed class LumaFamilyContextResolverTests
             database.Clock);
 
         LumaFamilyContext? context = await resolver.ResolveAsync(
-            CreatePrincipal("Family.Member"),
-            database.FamilyId,
-            "session-1",
-            sNow.AddMinutes(10));
+            CreatePrincipal("Family.Member", sNow.AddMinutes(10), "session-1"),
+            database.FamilyId);
 
         Assert.Null(context);
     }
@@ -66,10 +62,8 @@ public sealed class LumaFamilyContextResolverTests
         var resolver = new LumaFamilyContextResolver(database.Db, revocation, database.Clock);
 
         LumaFamilyContext? context = await resolver.ResolveAsync(
-            CreatePrincipal("Family.Member"),
-            database.FamilyId,
-            "session-1",
-            sNow.AddMinutes(10));
+            CreatePrincipal("Family.Member", sNow.AddMinutes(10), "session-1"),
+            database.FamilyId);
 
         Assert.Null(context);
     }
@@ -84,10 +78,8 @@ public sealed class LumaFamilyContextResolverTests
             database.Clock);
 
         LumaFamilyContext? context = await resolver.ResolveAsync(
-            CreatePrincipal("Family.Member"),
-            database.FamilyId,
-            "session-1",
-            sNow);
+            CreatePrincipal("Family.Member", sNow, "session-1"),
+            database.FamilyId);
 
         Assert.Null(context);
     }
@@ -101,10 +93,8 @@ public sealed class LumaFamilyContextResolverTests
 
         LumaFamilyContext context = Assert.IsType<LumaFamilyContext>(
             await resolver.ResolveAsync(
-                CreatePrincipal("Family.Member"),
-                database.FamilyId,
-                "session-1",
-                sNow.AddMinutes(10)));
+                CreatePrincipal("Family.Member", sNow.AddMinutes(10), "session-1"),
+                database.FamilyId));
 
         FamilyMembershipEntity membership = await database.Db.FamilyMemberships.SingleAsync();
         membership.IsActive = false;
@@ -123,10 +113,8 @@ public sealed class LumaFamilyContextResolverTests
 
         LumaFamilyContext context = Assert.IsType<LumaFamilyContext>(
             await resolver.ResolveAsync(
-                CreatePrincipal("Family.Member"),
-                database.FamilyId,
-                "session-1",
-                sNow.AddMinutes(10)));
+                CreatePrincipal("Family.Member", sNow.AddMinutes(10), "session-1"),
+                database.FamilyId));
 
         revocation.RevokedSessions.Add("session-1");
 
@@ -144,18 +132,58 @@ public sealed class LumaFamilyContextResolverTests
 
         LumaFamilyContext context = Assert.IsType<LumaFamilyContext>(
             await resolver.ResolveAsync(
-                CreatePrincipal("Family.Member"),
-                database.FamilyId,
-                "session-1",
-                sNow.AddMinutes(1)));
+                CreatePrincipal("Family.Member", sNow.AddMinutes(1), "session-1"),
+                database.FamilyId));
 
         database.Clock.Advance(TimeSpan.FromMinutes(1));
 
         Assert.False(await resolver.IsStillAuthorizedAsync(context));
     }
 
-    private static ClaimsPrincipal CreatePrincipal(string subject) =>
-        new(new ClaimsIdentity([new Claim("sub", subject)], "Bearer"));
+    [Fact]
+    public async Task ResolveAsync_RejectsUnauthenticatedPrincipalWithForgedClaims()
+    {
+        await using TestDatabase database = await TestDatabase.CreateAsync();
+        var resolver = new LumaFamilyContextResolver(
+            database.Db,
+            new FakeTokenRevocationService(),
+            database.Clock);
+
+        LumaFamilyContext? context = await resolver.ResolveAsync(
+            CreatePrincipal("Family.Member", sNow.AddMinutes(10), "session-1", authenticated: false),
+            database.FamilyId);
+
+        Assert.Null(context);
+    }
+
+    [Fact]
+    public async Task ResolveAsync_RejectsPrincipalWithoutSessionClaims()
+    {
+        await using TestDatabase database = await TestDatabase.CreateAsync();
+        var resolver = new LumaFamilyContextResolver(
+            database.Db,
+            new FakeTokenRevocationService(),
+            database.Clock);
+        var principal = new ClaimsPrincipal(
+            new ClaimsIdentity([new Claim("sub", "Family.Member")], "Bearer"));
+
+        LumaFamilyContext? context = await resolver.ResolveAsync(principal, database.FamilyId);
+
+        Assert.Null(context);
+    }
+
+    private static ClaimsPrincipal CreatePrincipal(
+        string subject,
+        DateTimeOffset expiresAt,
+        string sessionId,
+        bool authenticated = true) =>
+        new(new ClaimsIdentity(
+        [
+            new Claim("sub", subject),
+            new Claim("jti", sessionId),
+            new Claim("exp", expiresAt.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture))
+        ],
+        authenticated ? "Bearer" : null));
 
     private sealed class FakeTokenRevocationService : ITokenRevocationService
     {
