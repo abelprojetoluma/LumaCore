@@ -190,7 +190,7 @@ public partial class Pbkdf2PasswordHasherTests
 		// Act + Assert
 		var ex = Assert.Throws<FormatException>(() => sut.Verify(TestPassword.AsSpan(), malformed.AsSpan()));
 		Assert.Equal(
-			"Password hash iteration field ('notanumber') is not a positive integer.",
+			"Password hash iteration count is invalid.",
 			ex.Message);
 	}
 
@@ -208,7 +208,7 @@ public partial class Pbkdf2PasswordHasherTests
 
 		// Act + Assert
 		var ex = Assert.Throws<NotSupportedException>(() => sut.Verify(TestPassword.AsSpan(), malformed.AsSpan()));
-		Assert.Equal("Password hash algorithm 'argon2id' is not supported by this hasher.", ex.Message);
+		Assert.Equal("Password hash algorithm 'argon2id' is not supported.", ex.Message);
 	}
 
 	/// <summary>
@@ -223,7 +223,7 @@ public partial class Pbkdf2PasswordHasherTests
 
 		// Act + Assert
 		var ex = Assert.Throws<FormatException>(() => sut.Verify(TestPassword.AsSpan(), malformed.AsSpan()));
-		Assert.Equal("Password hash payload is empty.", ex.Message);
+		Assert.Equal("Password hash payload has an invalid length.", ex.Message);
 	}
 
 	/// <summary>
@@ -240,7 +240,7 @@ public partial class Pbkdf2PasswordHasherTests
 		// Act + Assert
 		var ex = Assert.Throws<FormatException>(() => sut.Verify(TestPassword.AsSpan(), malformed.AsSpan()));
 		Assert.Equal(
-			"Password hash payload has unexpected length (expected 80 bytes after base64 decoding).",
+			"Password hash payload has an invalid length.",
 			ex.Message);
 	}
 
@@ -258,7 +258,7 @@ public partial class Pbkdf2PasswordHasherTests
 		// Act + Assert
 		var ex = Assert.Throws<FormatException>(() => sut.Verify(TestPassword.AsSpan(), oversized.AsSpan()));
 		Assert.Equal(
-			"Password hash length (257) exceeds the maximum of 256 characters.",
+			"Password hash exceeds the maximum allowed length.",
 			ex.Message);
 	}
 
