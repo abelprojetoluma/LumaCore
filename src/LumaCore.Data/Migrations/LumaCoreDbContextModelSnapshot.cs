@@ -24,20 +24,20 @@ namespace LumaCore.Data.Migrations
 
             modelBuilder.Entity("LumaCore.Data.Entities.FamilyEntity", b =>
                 {
-                    b.Property<Guid>("Id").HasColumnType("uniqueidentifier");
-                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2");
-                    b.Property<string>("Name").IsRequired().HasMaxLength(100).HasColumnType("nvarchar(100)");
+                    b.Property<Guid>("Id");
+                    b.Property<DateTime>("CreatedAtUtc");
+                    b.Property<string>("Name").IsRequired().HasMaxLength(100);
                     b.HasKey("Id");
                     b.ToTable("Families", (string)null);
                 });
 
             modelBuilder.Entity("LumaCore.Data.Entities.FamilyMembershipEntity", b =>
                 {
-                    b.Property<Guid>("FamilyId").HasColumnType("uniqueidentifier");
-                    b.Property<long>("UserId").HasColumnType("bigint");
-                    b.Property<bool>("IsActive").HasColumnType("bit");
-                    b.Property<DateTime>("JoinedAtUtc").HasColumnType("datetime2");
-                    b.Property<DateTime?>("RevokedAtUtc").HasColumnType("datetime2");
+                    b.Property<Guid>("FamilyId");
+                    b.Property<long>("UserId");
+                    b.Property<bool>("IsActive");
+                    b.Property<DateTime>("JoinedAtUtc");
+                    b.Property<DateTime?>("RevokedAtUtc");
                     b.HasKey("FamilyId", "UserId");
                     b.HasIndex("UserId", "IsActive").HasDatabaseName("IX_FamilyMemberships_UserId_IsActive");
                     b.ToTable("FamilyMemberships", (string)null);
