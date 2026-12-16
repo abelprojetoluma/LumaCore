@@ -6,7 +6,7 @@
 - Added EF Core mapping for FamilyInvitations, including a composite foreign key to the exact FamilyMemberships row.
 - Added a migration that creates Families, FamilyMemberships, and FamilyInvitations. The earlier migration chain did not yet create the persistent family tables, so the schema prerequisite is included explicitly rather than leaving the invitation migration dependent on a table that does not exist.
 - Added host-authorized invitation issuance for an existing Invited membership. Tokens contain 256 bits of cryptographic randomness, are returned only to the trusted host caller, and only their digest is persisted.
-- Reissuing an invitation revokes previous unconsumed invitations for that membership.
+- Reissuing an invitation revokes previous unconsumed invitations for that membership; a separate host-authorized revoke operation is also implemented.
 - Added token acceptance that conditionally consumes the invitation, activates the membership, and replaces the placeholder password hash in one transaction.
 - Added focused SQLite tests for digest-only persistence, successful activation, replay rejection, resend invalidation, and suspended-membership rejection.
 - Registered the invitation service and bounded lifetime configuration (default 24 hours, maximum seven days).
