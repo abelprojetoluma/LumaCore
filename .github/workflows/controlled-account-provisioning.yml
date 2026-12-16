@@ -1,0 +1,45 @@
+name: Controlled account provisioning validation
+
+on:
+  pull_request:
+    branches:
+      - workstream/04-persistent-authentication
+    paths:
+      - 'src/LumaCore.Api/Features/UserManagement/**'
+      - 'src/LumaCore.Api.Tests/Features/UserManagement/**'
+      - 'src/LumaCore.Data/Entities/**'
+      - 'src/LumaCore.Data/LumaCoreDbContext.cs'
+      - '.github/workflows/controlled-account-provisioning.yml'
+  push:
+    branches:
+      - feature/controlled-account-provisioning
+    paths:
+      - 'src/LumaCore.Api/Features/UserManagement/**'
+      - 'src/LumaCore.Api.Tests/Features/UserManagement/**'
+      - 'src/LumaCore.Data/Entities/**'
+      - 'src/LumaCore.Data/LumaCoreDbContext.cs'
+      - '.github/workflows/controlled-account-provisioning.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: controlled-account-provisioning-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore
+        run: dotnet restore LumaCore.sln
+      - name: Build
+        run: dotnet build LumaCore.sln --no-restore --configuration Release
+      - name: Test
+        run: dotnet test LumaCore.sln --no-build --configuration Release --verbosity normal
