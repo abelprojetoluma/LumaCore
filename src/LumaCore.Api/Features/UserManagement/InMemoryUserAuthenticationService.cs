@@ -28,7 +28,7 @@ sealed class InMemoryUserAuthenticationService : IUserAuthenticationService
 	/// previous entry is overwritten.
 	/// </summary>
 	/// <param name="username">The username.</param>
-	/// <param name="password">The password (stored as-is — no hashing).</param>
+	/// <param name="password">The password (stored as-is — no hashing); this class must never be registered in production.</param>
 	/// <param name="roles">The roles assigned to the user.</param>
 	public void AddUser(string username, string password, params string[] roles)
 	{
