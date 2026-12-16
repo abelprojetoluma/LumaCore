@@ -93,7 +93,7 @@ sealed class LumaFamilyContextResolver : ILumaFamilyContextResolver
 
         return new LumaFamilyContext(
             selectedFamilyPublicId,
-            userId.ToString(),
+            userId.Value.ToString(CultureInfo.InvariantCulture),
             membership.ParticipantPublicId,
             membership.Role,
             sessionId,
