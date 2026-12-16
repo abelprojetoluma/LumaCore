@@ -45,3 +45,13 @@ jobs:
         run: dotnet build LumaCore.sln --no-restore --configuration Release
       - name: Test invitation and provisioning API
         run: dotnet test src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj --no-build --configuration Release --filter "Category=UserManagement" --verbosity normal
+
+      - name: Upload test diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: family-invitation-test-diagnostics
+          path: |
+            artifacts/bin/LumaCore.Api.Tests/release/TestResults/**
+            artifacts/bin/LumaCore.Api.Tests/release/**/TestResults/**
+          if-no-files-found: warn
