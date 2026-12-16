@@ -972,8 +972,6 @@ namespace LumaCore.Data.Migrations
             modelBuilder.Entity("LumaCore.Data.Entities.RoleEntity", b =>
                 {
                     b.Navigation("UserRoles");
-
-                    b.Navigation("FamilyMemberships");
                 });
 
             modelBuilder.Entity("LumaCore.Data.Entities.SystemPromptEntity", b =>
@@ -988,6 +986,8 @@ namespace LumaCore.Data.Migrations
 
             modelBuilder.Entity("LumaCore.Data.Entities.UserEntity", b =>
                 {
+                    b.Navigation("FamilyMemberships");
+
                     b.Navigation("Preferences");
 
                     b.Navigation("UserRoles");
