@@ -112,6 +112,6 @@ public partial class Pbkdf2PasswordHasherTests
 
 		// Act + Assert
 		var ex = Assert.Throws<NotSupportedException>(() => sut.NeedsRehash(foreignHash.AsSpan()));
-		Assert.Equal("Password hash algorithm 'argon2id' is not supported by this hasher.", ex.Message);
+		Assert.Equal("Password hash algorithm 'argon2id' is not supported.", ex.Message);
 	}
 }
