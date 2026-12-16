@@ -11,6 +11,7 @@ using LumaCore.Data.Entities;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Options;
 
 using Xunit;
@@ -116,6 +117,7 @@ public sealed class FamilyInvitationServiceTests
 		await connection.OpenAsync();
 		var options = new DbContextOptionsBuilder<LumaCoreDbContext>()
 			.UseSqlite(connection)
+			.ConfigureWarnings(warnings => warnings.Ignore(RelationalEventId.PendingModelChangesWarning))
 			.Options;
 		await using var db = new LumaCoreDbContext(options);
 
