@@ -19,8 +19,6 @@ public interface ILumaFamilyContextResolver
     Task<LumaFamilyContext?> ResolveAsync(
         ClaimsPrincipal principal,
         Guid selectedFamilyId,
-        string sessionId,
-        DateTimeOffset expiresAtUtc,
         CancellationToken cancellationToken = default);
 
     /// <summary>
