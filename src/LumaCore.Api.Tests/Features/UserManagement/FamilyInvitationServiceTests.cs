@@ -43,8 +43,8 @@ public sealed class FamilyInvitationServiceTests
 		FamilyInvitationAcceptanceResult accepted = await service.AcceptAsync(issued.Token, "a-new-secure-password");
 		Assert.Equal(FamilyInvitationAcceptanceStatus.Accepted, accepted.Status);
 
-		FamilyMembershipEntity membership = await fixture.Db.FamilyMemberships.SingleAsync();
-		UserEntity user = await fixture.Db.Users.SingleAsync();
+		FamilyMembershipEntity membership = await fixture.Db.FamilyMemberships.AsNoTracking().SingleAsync();
+		UserEntity user = await fixture.Db.Users.AsNoTracking().SingleAsync();
 		Assert.Equal(FamilyMembershipStatus.Active, membership.Status);
 		Assert.NotNull(membership.JoinedAtUtc);
 		Assert.True(fixture.Hasher.Verify("a-new-secure-password".AsSpan(), user.PasswordHash.AsSpan()));
@@ -91,9 +91,9 @@ public sealed class FamilyInvitationServiceTests
 
 		Assert.Equal(FamilyInvitationAcceptanceStatus.InvalidOrExpired, result.Status);
 		Assert.Null((await fixture.Db.FamilyInvitations.SingleAsync()).ConsumedAtUtc);
-		Assert.Equal(FamilyMembershipStatus.Suspended, (await fixture.Db.FamilyMemberships.SingleAsync()).Status);
+		Assert.Equal(FamilyMembershipStatus.Suspended, (await fixture.Db.FamilyMemberships.AsNoTracking().SingleAsync()).Status);
 		Assert.False(fixture.Hasher.Verify("a-new-secure-password".AsSpan(),
-			(await fixture.Db.Users.SingleAsync()).PasswordHash.AsSpan()));
+			(await fixture.Db.Users.AsNoTracking().SingleAsync()).PasswordHash.AsSpan()));
 	}
 
 	private static ClaimsPrincipal AuthenticatedHost() =>
