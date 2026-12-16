@@ -6,6 +6,7 @@ using System.Text;
 
 using LumaCore.Configuration;
 using LumaCore.Core;
+using LumaCore.Api.Features.Families;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
@@ -79,6 +80,8 @@ static class ServiceRegistration
 			.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 			.AddJwtBearer(options =>
 			{
+				// Keep standard JWT claims (sub, jti, exp) available to trusted context resolvers.
+				options.MapInboundClaims = false;
 				options.Events = new JwtBearerEvents
 				{
 					// Extract the JWT from an HttpOnly cookie when no Authorization header is present.
@@ -205,6 +208,7 @@ static class ServiceRegistration
 		services.AddAuthorization();
 		services.AddSingleton<IJwtTokenFactory, JwtTokenFactory>();
 		services.AddScoped<ITokenRevocationService, TokenRevocationService>();
+		services.AddScoped<ILumaFamilyContextResolver, LumaFamilyContextResolver>();
 
 		return services;
 	}
