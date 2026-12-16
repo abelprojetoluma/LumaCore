@@ -88,6 +88,9 @@ sealed class FamilyAccountProvisioningService : IFamilyAccountProvisioningServic
 		ArgumentNullException.ThrowIfNull(caller);
 		ArgumentNullException.ThrowIfNull(request);
 
+		if (caller.Identity?.IsAuthenticated != true)
+			return new AccountProvisioningResult(AccountProvisioningStatus.UnauthorizedOrFamilyUnavailable);
+
 		string username = request.Username?.Trim() ?? string.Empty;
 		string displayName = request.DisplayName?.Trim() ?? string.Empty;
 		string? email = string.IsNullOrWhiteSpace(request.Email)
