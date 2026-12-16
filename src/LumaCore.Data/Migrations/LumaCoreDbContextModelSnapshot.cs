@@ -22,6 +22,27 @@ namespace LumaCore.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("LumaCore.Data.Entities.FamilyEntity", b =>
+                {
+                    b.Property<Guid>("Id");
+                    b.Property<DateTime>("CreatedAtUtc");
+                    b.Property<string>("Name").IsRequired().HasMaxLength(100);
+                    b.HasKey("Id");
+                    b.ToTable("Families", (string)null);
+                });
+
+            modelBuilder.Entity("LumaCore.Data.Entities.FamilyMembershipEntity", b =>
+                {
+                    b.Property<Guid>("FamilyId");
+                    b.Property<long>("UserId");
+                    b.Property<bool>("IsActive");
+                    b.Property<DateTime>("JoinedAtUtc");
+                    b.Property<DateTime?>("RevokedAtUtc");
+                    b.HasKey("FamilyId", "UserId");
+                    b.HasIndex("UserId", "IsActive").HasDatabaseName("IX_FamilyMemberships_UserId_IsActive");
+                    b.ToTable("FamilyMemberships", (string)null);
+                });
+
             modelBuilder.Entity("LumaCore.Data.Entities.ConversationEntity", b =>
                 {
                     b.Property<long>("Id")
@@ -849,6 +870,24 @@ namespace LumaCore.Data.Migrations
                     b.Navigation("Persona");
                 });
 
+            modelBuilder.Entity("LumaCore.Data.Entities.FamilyMembershipEntity", b =>
+                {
+                    b.HasOne("LumaCore.Data.Entities.FamilyEntity", "Family")
+                        .WithMany("Memberships")
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LumaCore.Data.Entities.UserEntity", "User")
+                        .WithMany("FamilyMemberships")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Family");
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("LumaCore.Data.Entities.UserEntity", b =>
                 {
                     b.HasOne("LumaCore.Data.Entities.ParticipantEntity", "Participant")
@@ -940,8 +979,15 @@ namespace LumaCore.Data.Migrations
                     b.Navigation("GenerationMetadata");
                 });
 
+            modelBuilder.Entity("LumaCore.Data.Entities.FamilyEntity", b =>
+                {
+                    b.Navigation("Memberships");
+                });
+
             modelBuilder.Entity("LumaCore.Data.Entities.UserEntity", b =>
                 {
+                    b.Navigation("FamilyMemberships");
+
                     b.Navigation("Preferences");
 
                     b.Navigation("UserRoles");

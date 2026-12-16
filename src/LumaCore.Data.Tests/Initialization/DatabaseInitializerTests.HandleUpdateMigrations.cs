@@ -1181,7 +1181,7 @@ public sealed partial class DatabaseInitializerTests
 				await harness.Sut.WriteRestoreCheckpointAsync(
 					dbContext,
 					shuttleId,
-					FourthMigrationId,
+					FifthMigrationId,
 					CancellationToken.None);
 			}
 			finally

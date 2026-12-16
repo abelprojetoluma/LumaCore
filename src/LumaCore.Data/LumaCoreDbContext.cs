@@ -55,6 +55,12 @@ public sealed partial class LumaCoreDbContext : DbContext
 	/// </summary>
 	public DbSet<ConversationEntity> Conversations { get; set; } = null!;
 
+	/// <summary>Gets family tenants.</summary>
+	public DbSet<FamilyEntity> Families { get; set; } = null!;
+
+	/// <summary>Gets explicit family memberships.</summary>
+	public DbSet<FamilyMembershipEntity> FamilyMemberships { get; set; } = null!;
+
 	/// <summary>
 	/// Gets or sets the <see cref="DbSet{TEntity}"/> for message generation metadata.
 	/// </summary>
@@ -254,6 +260,8 @@ public sealed partial class LumaCoreDbContext : DbContext
 		// so alphabetical is the cheapest convention to maintain (no domain-grouping debates, easy to
 		// locate a single Configure*() method, additions slot in trivially).
 		ConfigureConversation(modelBuilder);
+		ConfigureFamily(modelBuilder);
+		ConfigureFamilyMembership(modelBuilder);
 		ConfigureConversationParticipant(modelBuilder);
 		ConfigureMessage(modelBuilder);
 		ConfigureMessageGenerationMetadata(modelBuilder);
@@ -271,6 +279,41 @@ public sealed partial class LumaCoreDbContext : DbContext
 		ConfigureUser(modelBuilder, Database.ProviderName);
 		ConfigureUserPreferences(modelBuilder);
 		ConfigureUserRole(modelBuilder);
+	}
+
+	/// <summary>Configures family tenant storage.</summary>
+	private static void ConfigureFamily(ModelBuilder modelBuilder)
+	{
+		modelBuilder.Entity<FamilyEntity>(entity =>
+		{
+			entity.ToTable("Families");
+			entity.HasKey(e => e.Id);
+			entity.Property(e => e.Id).ValueGeneratedNever();
+			entity.Property(e => e.Name).HasMaxLength(100).IsRequired();
+			entity.Property(e => e.CreatedAtUtc).IsRequired();
+		});
+	}
+
+	/// <summary>Configures explicit family membership and account ownership.</summary>
+	private static void ConfigureFamilyMembership(ModelBuilder modelBuilder)
+	{
+		modelBuilder.Entity<FamilyMembershipEntity>(entity =>
+		{
+			entity.ToTable("FamilyMemberships");
+			entity.HasKey(e => new { e.FamilyId, e.UserId });
+			entity.HasOne(e => e.Family)
+				.WithMany(f => f.Memberships)
+				.HasForeignKey(e => e.FamilyId)
+				.OnDelete(DeleteBehavior.Cascade);
+			entity.HasOne(e => e.User)
+				.WithMany(u => u.FamilyMemberships)
+				.HasForeignKey(e => e.UserId)
+				.OnDelete(DeleteBehavior.Cascade);
+			entity.Property(e => e.IsActive).IsRequired();
+			entity.Property(e => e.JoinedAtUtc).IsRequired();
+			entity.HasIndex(e => new { e.UserId, e.IsActive })
+				.HasDatabaseName("IX_FamilyMemberships_UserId_IsActive");
+		});
 	}
 
 	/// <summary>

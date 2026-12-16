@@ -58,6 +58,11 @@ public sealed partial class DatabaseInitializerTests
 	private const string FourthMigrationId = "20260411201732_AddResources";
 
 	/// <summary>
+	/// The full migration ID for the fifth migration (family and membership persistence).
+	/// </summary>
+	private const string FifthMigrationId = "20261216000100_AddFamilyMembership";
+
+	/// <summary>
 	/// All migration IDs in chronological order.
 	/// Update this array when adding new migrations.
 	/// </summary>
@@ -67,7 +72,8 @@ public sealed partial class DatabaseInitializerTests
 		FirstMigrationId,
 		SecondMigrationId,
 		ThirdMigrationId,
-		FourthMigrationId
+		FourthMigrationId,
+		FifthMigrationId
 	];
 
 	/// <summary>

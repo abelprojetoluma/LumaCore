@@ -185,6 +185,7 @@ public sealed partial class ServiceRegistrationTests
 		JwtBearerOptions bearerOptions = app.Services
 			.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>()
 			.Get(JwtBearerDefaults.AuthenticationScheme);
+		Assert.False(bearerOptions.MapInboundClaims);
 		TokenValidationParameters tvp = bearerOptions.TokenValidationParameters;
 
 		// Assert — issuer
