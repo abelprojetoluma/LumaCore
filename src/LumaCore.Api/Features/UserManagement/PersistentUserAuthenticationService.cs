@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: MIT
 // Project: https://github.com/LumaCoreTech/LumaCore
 
+using System.Globalization;
+
 using LumaCore.Core.Cryptography;
 using LumaCore.Data;
 using LumaCore.Data.Entities;
@@ -85,7 +87,7 @@ sealed class PersistentUserAuthenticationService : IUserAuthenticationService
 			.ToArray();
 
 		return new AuthenticatedUser(
-			user.Id.ToString(),
+			user.Id.Value.ToString(CultureInfo.InvariantCulture),
 			user.Username,
 			roles);
 	}
