@@ -1,86 +1,69 @@
 # Five-front authentication and family integration plan
 
-Status: coordination contract for the five parallel workstreams. This document does not claim that the implementation gates below are complete.
+Status: active coordination contract. Implementation gates remain open until verified by integrated CI.
 
-## Baseline verified before this plan
-- PR #17, #18, and #19 remain draft.
-- PR #19's latest validation run 49782025818 completed successfully: restore, full solution build, and API test suite.
-- The invitation lifecycle has focused SQLite coverage; provider-matrix and cross-workstream integration remain open.
-- GitHub Issues are disabled for this repository, so this document and its follow-up pull requests are the coordination record.
+## Latest verified baseline — 16 December 2026
+- PR #17, #18, #19, and #20 are open draft pull requests; none is merged.
+- PR #19 validation run 49782025818 completed successfully: restore, full solution build, and API suite.
+- PR #19 has focused SQLite coverage; PostgreSQL/SQL Server validation and cross-workstream integration remain open.
+- GitHub Issues are disabled, so the plan and follow-up draft PRs are the work tracking mechanism.
 
-## Front 1 — Immutable identity and family context
-**Goal:** use persisted UserId consistently as the JWT subject and resolve the canonical participant through persisted relationships.
+## Current milestone — identity and authorization reconciliation
+This is the active gate before invitation delivery and end-to-end integration.
 
-Tasks:
-- Reconcile the persistent login subject with the family context resolver.
-- Remove username-based subject interpretation from the trusted resolver.
-- Verify claim mapping, token expiry, revocation, and active membership revalidation.
-- Add integration tests proving that client-selected family IDs cannot change identity.
+### Verified contract conflicts to resolve
+1. PR #15 persistent authentication emits the persisted UserId as AuthenticatedUser.Subject and uses it as the JWT subject.
+2. PR #17's resolver currently interprets sub as a normalized username. This is incompatible with the persistent authentication contract.
+3. PR #17's resolver queries the older membership shape (IsActive/RevokedAtUtc). PRs #18/#19 use FamilyMembershipStatus (Invited, Active, Suspended, Removed) and persisted Role.
+4. PR #17 treats the selected public family GUID as if it were the membership's internal family key. The current family model distinguishes the public family identifier from its internal FamilyId; resolve the public ID to the persisted family first.
+5. PR #18/#19 depend on a real host-owned IFamilyAccountProvisioningAuthorizer, but no production implementation is registered. Tests use a test authorizer only.
 
-Exit criteria:
-- JWT sub is the immutable persisted UserId.
-- Resolver returns only the participant linked to that user and an active family membership.
-- Forged, missing, expired, and revoked identity/session claims fail closed.
+### Exit criteria
+- JWT sub is the immutable persisted UserId; username remains lookup/display data only.
+- Resolver maps sub to the persisted user, resolves the selected family by its public ID, and requires that exact user's Active membership.
+- Session jti, expiry, and revocation are checked and membership is revalidated for protected operations.
+- A production host authorizer checks current persisted membership and explicit role policy; no permissive fallback exists.
+- Tests cover wrong family, wrong subject, inactive/suspended/removed membership, revoked/expired session, and role denial.
+- PR #17/#18/#19 are reconciled against one schema and one identity contract before merge.
 
-## Front 2 — Production family authorization
-**Goal:** replace test-only authorization with a real host-owned persisted policy.
+## Front 1 — immutable identity and family context
+Status: active; contract conflict identified, implementation pending.
+- Align PR #17 resolver with PR #15 immutable UserId subject.
+- Resolve public family ID to internal persisted family key.
+- Replace legacy IsActive membership checks with current FamilyMembershipStatus.Active.
+- Verify JWT claim mapping, expiry, revocation, and membership revalidation.
+- Add forged/missing identity and cross-family tests.
 
-Tasks:
-- Implement the host-owned authorizer against current persisted family membership and role.
-- Define which persisted roles may provision, issue, resend, and revoke invitations.
-- Revalidate authority at the transaction boundary.
-- Add cross-family, suspended-member, removed-member, and insufficient-role denial tests.
+## Front 2 — production family authorization
+Status: active; production implementation pending.
+- Implement host-owned authorizer against persisted family membership and role.
+- Define explicit permissions for provisioning, invitation issue/resend/revoke.
+- Revalidate authority within transaction boundaries.
+- Add cross-family, suspended/removed-member, and insufficient-role tests.
 
-Exit criteria:
-- No permissive production implementation or client-supplied authority.
-- Provisioning and invitation operations share the same persisted authorization policy.
+## Front 3 — private invitation delivery and abuse controls
+Status: queued behind identity and authorization.
+- Define trusted outbox/delivery adapter; raw tokens must never be logged or exposed to untrusted callers.
+- Add bounded retries/idempotency, rate limits, and generic responses.
+- Test delivery failure, resend, expiry, revocation, replay, and concurrency.
 
-## Front 3 — Private invitation delivery and abuse controls
-**Goal:** connect the existing digest-only invitation service to a trusted delivery boundary.
+## Front 4 — relational provider validation
+Status: queued; SQLite focused coverage exists.
+- Apply the full migration chain from empty databases on SQLite, PostgreSQL, and SQL Server.
+- Validate composite FKs, unique token digest, delete behavior, and concurrent issue/accept/revoke.
+- Keep provider CI failures visible; do not weaken constraints to obtain green runs.
 
-Tasks:
-- Define an outbox/delivery abstraction that receives the raw token only inside the trusted host.
-- Ensure raw tokens and invitation URLs are excluded from logs, telemetry, and persistence.
-- Add retry/idempotency behavior that does not mint multiple active tokens.
-- Add host-boundary rate limits and generic failure responses.
-- Test delivery failure, resend, expiry, revocation, replay, and concurrent acceptance.
-
-Exit criteria:
-- Only the intended private delivery adapter receives the bearer token.
-- Storage retains only the token digest and non-secret audit metadata.
-- Abuse controls are enforced before any public endpoint is exposed.
-
-## Front 4 — Relational provider validation
-**Goal:** validate migrations, constraints, and concurrency on all supported database providers.
-
-Tasks:
-- Apply the complete migration chain against an empty database for SQLite, PostgreSQL, and SQL Server.
-- Validate composite membership foreign keys, invitation digest uniqueness, and delete behavior.
-- Exercise concurrent issue/accept/revoke operations.
-- Verify model snapshot and provider-specific SQL behavior.
-
-Exit criteria:
-- Provider CI passes without weakening unique constraints or concurrency guarantees.
-- Migration behavior is documented and reproducible.
-
-## Front 5 — End-to-end LumaCore and Luma.AI boundary
-**Goal:** prove the complete account lifecycle and the host-authoritative AI integration contract.
-
-Tasks:
+## Front 5 — end-to-end LumaCore and Luma.AI boundary
+Status: queued behind fronts 1–4.
 - Test authorized provisioning -> invitation -> acceptance -> credential login -> JWT -> family context.
-- Verify session revocation and membership suspension/removal immediately block subsequent access.
-- Add contract tests for Luma.AI context delivery: host-validated family, participant, and conversation identity only.
-- Keep world-state authority in Universo Luma; AI output remains a proposal, never an authorization decision.
-
-Exit criteria:
-- Full lifecycle and negative-security cases pass on the provider matrix.
-- Luma.AI cannot elevate identity, family role, or mutate authoritative world state.
-- No public account/invitation endpoint or package publication before all gates pass.
+- Verify revocation and membership suspension/removal block subsequent access.
+- Deliver only host-validated family, participant, and conversation context to Luma.AI.
+- Universo Luma remains the authority for world state; AI output is a proposal, not an authorization decision.
 
 ## Integration order and merge policy
-The five fronts may be developed in parallel, but integration gates are ordered:
-1. Identity reconciliation and production authorization.
+The five fronts can be developed in parallel, but merge gates are ordered:
+1. Identity/schema reconciliation and production authorization.
 2. Private delivery and provider validation.
 3. End-to-end lifecycle and Luma.AI contract tests.
 
-Keep PRs draft until their own CI and the combined security/provider suite pass. Do not merge stacked workstreams or expose public endpoints merely because an isolated workflow is green.
+Keep all dependent PRs draft until their own CI and the combined security/provider suite pass. Do not expose public account/invitation endpoints or publish packages before all gates pass.
