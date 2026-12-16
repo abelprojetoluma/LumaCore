@@ -17,8 +17,10 @@ on:
   push:
     branches:
       - workstream/04-persistent-authentication
+      - integration/auth-family-invitations-crypto
     paths:
       - 'src/LumaCore.Api/Features/UserManagement/**'
+      - 'src/LumaCore.Api/Features/Families/**'
       - 'src/LumaCore.Api/Features/Auth/EndpointMapping.cs'
       - 'src/LumaCore.Api.Tests/**'
       - 'src/LumaCore.Core/Cryptography/**'
