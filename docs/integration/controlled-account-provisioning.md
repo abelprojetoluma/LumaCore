@@ -4,7 +4,7 @@
 
 Implement account creation as a host-authorized administrative operation, independently from the family JWT resolver integration. This workstream is stacked on `workstream/04-persistent-authentication` because it depends on the persistent `UserEntity`, `ParticipantEntity`, `FamilyEntity`, and `FamilyMembershipEntity` schema.
 
-This document is the implementation contract; it does not claim that the provisioning endpoint or service is already implemented.
+This document is the implementation contract and status record. The first service slice is implemented in the API layer; no public endpoint or invitation-token acceptance flow is exposed yet.
 
 ## Canonical identity and relationships
 
@@ -34,6 +34,13 @@ Within one database transaction:
 5. Create the user with immutable `UserId`, participant FK, normalized username, hash, and UTC creation timestamp.
 6. Create the family membership in the requested initial state. Invitation flows begin as `Invited`; a trusted administrator-created member may begin as `Active` only if policy explicitly permits it.
 7. Commit atomically. On any failure, roll back all entities; never leave an orphan user or participant.
+
+## Current implementation status
+
+- Implemented `FamilyAccountProvisioningService` behind the host-owned `IFamilyAccountProvisioningAuthorizer` contract.
+- The service rejects unauthenticated callers, checks host authorization before family lookup, normalizes username/email, hashes a random undisclosed placeholder credential, and writes Participant/User/Invited Member membership in one EF transaction.
+- The service is registered in dependency injection, but the host must supply the authorization implementation. No endpoint is mapped, so this commit does not expose account creation publicly.
+- SQLite tests cover the authorized creation path and denial path. CI workflow has been added; passing build/test results are still required before treating this slice as validated.
 
 ## Invitation and credential setup
 
