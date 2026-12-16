@@ -10,6 +10,7 @@ using LumaCore.Api.Features.Families;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.Net.Http.Headers;
 
@@ -209,6 +210,7 @@ static class ServiceRegistration
 		services.AddSingleton<IJwtTokenFactory, JwtTokenFactory>();
 		services.AddScoped<ITokenRevocationService, TokenRevocationService>();
 		services.AddScoped<ILumaFamilyContextResolver, LumaFamilyContextResolver>();
+		services.TryAddSingleton<TimeProvider>(TimeProvider.System);
 
 		return services;
 	}
