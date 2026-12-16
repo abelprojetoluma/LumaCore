@@ -2,6 +2,16 @@ name: Persistent authentication validation
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - workstream/04-persistent-authentication
+    paths:
+      - 'src/LumaCore.Api/Features/UserManagement/**'
+      - 'src/LumaCore.Api/Features/Auth/EndpointMapping.cs'
+      - 'src/LumaCore.Api.Tests/**'
+      - 'src/LumaCore.Core/Cryptography/**'
+      - 'src/LumaCore.Core.Tests/**'
+      - '.github/workflows/persistent-auth-validation.yml'
   push:
     branches:
       - workstream/04-persistent-authentication
@@ -10,6 +20,7 @@ on:
       - 'src/LumaCore.Api/Features/Auth/EndpointMapping.cs'
       - 'src/LumaCore.Api.Tests/**'
       - 'src/LumaCore.Core/Cryptography/**'
+      - 'src/LumaCore.Core.Tests/**'
       - '.github/workflows/persistent-auth-validation.yml'
 
 permissions:
