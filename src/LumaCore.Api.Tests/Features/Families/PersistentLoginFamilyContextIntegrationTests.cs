@@ -133,7 +133,7 @@ public sealed class PersistentLoginFamilyContextIntegrationTests
         Assert.Equal(sNow.AddMinutes(30), context.ExpiresAtUtc);
         Assert.True(await resolver.IsStillAuthorizedAsync(context));
 
-        // Membership removal must invalidate an already-issued conversation context.
+        // Deactivating membership must invalidate an already-issued conversation context.
         membership.Status = FamilyMembershipStatus.Inactive;
         await db.SaveChangesAsync();
 
