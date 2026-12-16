@@ -74,7 +74,6 @@ sealed class LumaFamilyContextResolver : ILumaFamilyContextResolver
 				membership.Family.PublicId == selectedFamilyPublicId &&
 				membership.UserId == userId &&
 				membership.Status == FamilyMembershipStatus.Active &&
-				membership.UserId.Value == context.UserId &&
 				membership.User != null &&
 				membership.User.Participant != null)
 			.Select(membership => membership.User!.Participant!.PublicId)
@@ -108,6 +107,7 @@ sealed class LumaFamilyContextResolver : ILumaFamilyContextResolver
 				membership.Family != null &&
 				membership.Family.PublicId == context.FamilyId &&
 				membership.Status == FamilyMembershipStatus.Active &&
+				membership.UserId.Value == context.UserId &&
 				membership.User != null &&
 				membership.User.Participant != null &&
 				membership.User.Participant.PublicId == context.ParticipantId,
