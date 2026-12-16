@@ -127,7 +127,7 @@ public partial class Pbkdf2PasswordHasherTests
 		var ex = Assert.Throws<ArgumentException>(() => sut.Hash(oversized.AsSpan()));
 		Assert.Equal("password", ex.ParamName);
 		Assert.Equal(
-			"Password length (1025) exceeds the maximum of 1024 characters. (Parameter 'password')",
+			"Password exceeds the maximum length of 1024 characters. (Parameter 'password')",
 			ex.Message);
 	}
 }
