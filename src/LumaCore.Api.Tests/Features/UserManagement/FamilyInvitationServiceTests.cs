@@ -65,7 +65,7 @@ public sealed class FamilyInvitationServiceTests
 
 		Assert.Equal(FamilyInvitationIssueStatus.Issued, first.Status);
 		Assert.Equal(FamilyInvitationIssueStatus.Issued, second.Status);
-		FamilyInvitationEntity[] invitations = await fixture.Db.FamilyInvitations.OrderBy(x => x.Id).ToArrayAsync();
+		FamilyInvitationEntity[] invitations = await fixture.Db.FamilyInvitations.AsNoTracking().OrderBy(x => x.Id).ToArrayAsync();
 		Assert.Equal(2, invitations.Length);
 		Assert.NotNull(invitations[0].RevokedAtUtc);
 		Assert.Null(invitations[1].RevokedAtUtc);
