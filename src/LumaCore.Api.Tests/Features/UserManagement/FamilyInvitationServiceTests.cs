@@ -78,6 +78,24 @@ public sealed class FamilyInvitationServiceTests
 	}
 
 	[Fact]
+	public async Task RevokeAsync_WhenAuthorized_RevokesTokenAndPreventsAcceptance()
+	{
+		await using var fixture = await Fixture.CreateAsync();
+		var service = fixture.CreateService();
+		FamilyInvitationIssueResult issued = await service.IssueAsync(
+			AuthenticatedHost(), fixture.Family.PublicId, fixture.User.Username);
+
+		FamilyInvitationRevokeResult revoked = await service.RevokeAsync(
+			AuthenticatedHost(), fixture.Family.PublicId, fixture.User.Username);
+
+		Assert.Equal(FamilyInvitationRevokeStatus.Revoked, revoked.Status);
+		Assert.NotNull((await fixture.Db.FamilyInvitations.AsNoTracking().SingleAsync()).RevokedAtUtc);
+		FamilyInvitationAcceptanceResult accepted = await service.AcceptAsync(
+			issued.Token!, "a-new-secure-password");
+		Assert.Equal(FamilyInvitationAcceptanceStatus.InvalidOrExpired, accepted.Status);
+	}
+
+	[Fact]
 	public async Task IssueAsync_WhenCallerIsUnauthenticated_DoesNotIssueToken()
 	{
 		await using var fixture = await Fixture.CreateAsync();
