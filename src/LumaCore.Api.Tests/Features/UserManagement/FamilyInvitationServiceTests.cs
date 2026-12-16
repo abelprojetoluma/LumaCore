@@ -92,8 +92,8 @@ public sealed class FamilyInvitationServiceTests
 		Assert.Equal(FamilyInvitationAcceptanceStatus.InvalidOrExpired, result.Status);
 		Assert.Null((await fixture.Db.FamilyInvitations.SingleAsync()).ConsumedAtUtc);
 		Assert.Equal(FamilyMembershipStatus.Suspended, (await fixture.Db.FamilyMemberships.AsNoTracking().SingleAsync()).Status);
-		Assert.False(fixture.Hasher.Verify("a-new-secure-password".AsSpan(),
-			(await fixture.Db.Users.AsNoTracking().SingleAsync()).PasswordHash.AsSpan()));
+		UserEntity unchangedUser = await fixture.Db.Users.AsNoTracking().SingleAsync();
+		Assert.False(fixture.Hasher.Verify("a-new-secure-password".AsSpan(), unchangedUser.PasswordHash.AsSpan()));
 	}
 
 	private static ClaimsPrincipal AuthenticatedHost() =>
