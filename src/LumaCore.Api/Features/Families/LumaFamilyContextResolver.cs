@@ -74,6 +74,7 @@ sealed class LumaFamilyContextResolver : ILumaFamilyContextResolver
 				membership.Family.PublicId == selectedFamilyPublicId &&
 				membership.UserId == userId &&
 				membership.Status == FamilyMembershipStatus.Active &&
+				membership.UserId.Value == context.UserId &&
 				membership.User != null &&
 				membership.User.Participant != null)
 			.Select(membership => membership.User!.Participant!.PublicId)
@@ -83,7 +84,7 @@ sealed class LumaFamilyContextResolver : ILumaFamilyContextResolver
 		if (participantPublicId == Guid.Empty)
 			return null;
 
-		return new LumaFamilyContext(selectedFamilyPublicId, participantPublicId, tokenId, expiresAtUtc);
+		return new LumaFamilyContext(selectedFamilyPublicId, participantPublicId, userIdValue, tokenId, expiresAtUtc);
 	}
 
 	public async Task<bool> IsStillAuthorizedAsync(
@@ -93,6 +94,7 @@ sealed class LumaFamilyContextResolver : ILumaFamilyContextResolver
 		ArgumentNullException.ThrowIfNull(context);
 		if (context.FamilyId == Guid.Empty ||
 		    context.ParticipantId == Guid.Empty ||
+		    context.UserId <= 0 ||
 		    string.IsNullOrWhiteSpace(context.TokenId) ||
 		    context.ExpiresAtUtc <= mTimeProvider.GetUtcNow())
 			return false;
