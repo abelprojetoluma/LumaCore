@@ -95,6 +95,17 @@ public sealed class LumaFamilyContextResolverTests
 	}
 
 	[Fact]
+	public async Task IsStillAuthorizedAsync_AllowsUnchangedActiveMembership()
+	{
+		await using TestDatabase database = await TestDatabase.CreateAsync();
+		var resolver = new LumaFamilyContextResolver(database.Db, new FakeTokenRevocationService(), new FixedTimeProvider(sNow));
+		LumaFamilyContext context = Assert.IsType<LumaFamilyContext>(
+			await resolver.ResolveAsync(CreatePrincipal("21", sNow.AddMinutes(10), "token-1"), database.FamilyPublicId));
+
+		Assert.True(await resolver.IsStillAuthorizedAsync(context));
+	}
+
+	[Fact]
 	public async Task IsStillAuthorizedAsync_RejectsMembershipSuspendedAfterResolution()
 	{
 		await using TestDatabase database = await TestDatabase.CreateAsync();
