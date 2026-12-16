@@ -56,14 +56,14 @@ public sealed class FamilyAccountProvisioningServiceTests
 				family.PublicId, "  NewMember  ", "New Member", " MEMBER@EXAMPLE.COM"));
 
 		Assert.Equal(AccountProvisioningStatus.Created, result.Status);
-		Assert.NotEqual(Guid.Empty, result.ParticipantPublicId);
+		Assert.NotNull(result.ParticipantPublicId);
 
 		UserEntity user = await db.Users.SingleAsync();
 		ParticipantEntity participant = await db.Participants.SingleAsync();
 		FamilyMembershipEntity membership = await db.FamilyMemberships.SingleAsync();
 
 		Assert.Equal("NewMember", user.Username);
-		Assert.Equal("NEWMember".ToUpperInvariant(), user.UsernameNormalized);
+		Assert.Equal("NEWMEMBER", user.UsernameNormalized);
 		Assert.Equal("member@example.com", user.Email);
 		Assert.StartsWith("$pbkdf2-sha512$", user.PasswordHash);
 		Assert.NotEqual("NewMember", user.PasswordHash);
@@ -118,13 +118,49 @@ public sealed class FamilyAccountProvisioningServiceTests
 		Assert.Empty(await db.FamilyMemberships.ToListAsync());
 	}
 
+
+	[Fact]
+	public async Task CreateInvitedMemberAsync_WhenCallerIsUnauthenticated_DoesNotInvokeAuthorizationOrCreateRows()
+	{
+		await using var connection = new SqliteConnection("Data Source=:memory:");
+		await connection.OpenAsync();
+		var options = new DbContextOptionsBuilder<LumaCoreDbContext>()
+			.UseSqlite(connection)
+			.Options;
+		await using var db = new LumaCoreDbContext(options);
+		await db.Database.EnsureCreatedAsync();
+
+		var authorizer = new TestAuthorizer(allowed: true);
+		var service = new FamilyAccountProvisioningService(
+			db,
+			authorizer,
+			new Pbkdf2PasswordHasher(new PasswordHashingOptions
+			{
+				Iterations = PasswordHashingOptions.MinAllowedIterations
+			}),
+			TimeProvider.System);
+		var caller = new ClaimsPrincipal(new ClaimsIdentity());
+
+		AccountProvisioningResult result = await service.CreateInvitedMemberAsync(
+			caller,
+			new CreateFamilyMemberAccountRequest(
+				Guid.NewGuid(), "Anonymous", "Anonymous", null));
+
+		Assert.Equal(AccountProvisioningStatus.UnauthorizedOrFamilyUnavailable, result.Status);
+		Assert.False(authorizer.WasCalled);
+		Assert.Empty(await db.Users.ToListAsync());
+		Assert.Empty(await db.Participants.ToListAsync());
+	}
+
 	private sealed class TestAuthorizer(bool allowed) : IFamilyAccountProvisioningAuthorizer
 	{
+		public bool WasCalled { get; private set; }
 		public Task<bool> CanInviteMemberAsync(
 			ClaimsPrincipal caller,
 			Guid familyPublicId,
 			CancellationToken cancellationToken = default)
 		{
+			WasCalled = true;
 			return Task.FromResult(allowed);
 		}
 	}
