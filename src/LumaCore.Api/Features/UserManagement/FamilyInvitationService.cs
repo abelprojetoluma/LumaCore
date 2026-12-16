@@ -37,6 +37,14 @@ sealed record FamilyInvitationIssueResult(
 	string? Token = null,
 	DateTime? ExpiresAtUtc = null);
 
+enum FamilyInvitationRevokeStatus
+{
+	Revoked,
+	UnauthorizedOrUnavailable
+}
+
+sealed record FamilyInvitationRevokeResult(FamilyInvitationRevokeStatus Status);
+
 enum FamilyInvitationAcceptanceStatus
 {
 	Accepted,
@@ -154,6 +162,61 @@ sealed class FamilyInvitationService
 		await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
 
 		return new FamilyInvitationIssueResult(FamilyInvitationIssueStatus.Issued, token, expiresAt);
+	}
+
+	/// <summary>
+	/// Revokes every outstanding invitation for an invited account after revalidating host authority.
+	/// </summary>
+	public async Task<FamilyInvitationRevokeResult> RevokeAsync(
+		ClaimsPrincipal caller,
+		Guid familyPublicId,
+		string username,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(caller);
+		if (caller.Identity?.IsAuthenticated != true ||
+			familyPublicId == Guid.Empty ||
+			string.IsNullOrWhiteSpace(username))
+			return new FamilyInvitationRevokeResult(FamilyInvitationRevokeStatus.UnauthorizedOrUnavailable);
+
+		await using var transaction = await mDbContext.Database
+			.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
+			.ConfigureAwait(false);
+
+		if (!await mAuthorizer.CanInviteMemberAsync(caller, familyPublicId, cancellationToken)
+			.ConfigureAwait(false))
+			return new FamilyInvitationRevokeResult(FamilyInvitationRevokeStatus.UnauthorizedOrUnavailable);
+
+		string normalizedUsername = username.Trim().ToUpperInvariant();
+		FamilyMembershipEntity? membership = await mDbContext.FamilyMemberships
+			.Include(candidate => candidate.Family)
+			.Include(candidate => candidate.User)
+			.SingleOrDefaultAsync(
+				candidate => candidate.Family!.PublicId == familyPublicId &&
+					candidate.User!.UsernameNormalized == normalizedUsername &&
+					candidate.Status == FamilyMembershipStatus.Invited,
+				cancellationToken)
+			.ConfigureAwait(false);
+
+		if (membership is null)
+			return new FamilyInvitationRevokeResult(FamilyInvitationRevokeStatus.UnauthorizedOrUnavailable);
+
+		DateTime now = mTimeProvider.GetUtcNow().UtcDateTime;
+		int revoked = await mDbContext.FamilyInvitations
+			.Where(invitation => invitation.FamilyId == membership.FamilyId &&
+				invitation.UserId == membership.UserId &&
+				invitation.ConsumedAtUtc == null &&
+				invitation.RevokedAtUtc == null)
+			.ExecuteUpdateAsync(
+				updates => updates.SetProperty(invitation => invitation.RevokedAtUtc, now),
+				cancellationToken)
+			.ConfigureAwait(false);
+
+		if (revoked == 0)
+			return new FamilyInvitationRevokeResult(FamilyInvitationRevokeStatus.UnauthorizedOrUnavailable);
+
+		await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+		return new FamilyInvitationRevokeResult(FamilyInvitationRevokeStatus.Revoked);
 	}
 
 	/// <summary>
