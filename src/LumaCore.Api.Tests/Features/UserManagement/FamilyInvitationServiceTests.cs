@@ -77,6 +77,56 @@ public sealed class FamilyInvitationServiceTests
 	}
 
 	[Fact]
+	public async Task IssueAsync_WhenCallerIsUnauthenticated_DoesNotIssueToken()
+	{
+		await using var fixture = await Fixture.CreateAsync();
+		var service = fixture.CreateService();
+		var caller = new ClaimsPrincipal(new ClaimsIdentity());
+
+		FamilyInvitationIssueResult result = await service.IssueAsync(
+			caller, fixture.Family.PublicId, fixture.User.Username);
+
+		Assert.Equal(FamilyInvitationIssueStatus.InvalidInput, result.Status);
+		Assert.Null(result.Token);
+		Assert.Empty(await fixture.Db.FamilyInvitations.ToListAsync());
+	}
+
+	[Fact]
+	public async Task AcceptAsync_WhenTokenHasExpired_DoesNotActivateMembership()
+	{
+		await using var fixture = await Fixture.CreateAsync();
+		var service = fixture.CreateService();
+		FamilyInvitationIssueResult issued = await service.IssueAsync(
+			AuthenticatedHost(), fixture.Family.PublicId, fixture.User.Username);
+		fixture.AdvanceClock(TimeSpan.FromHours(24));
+
+		FamilyInvitationAcceptanceResult result = await service.AcceptAsync(
+			issued.Token!, "a-new-secure-password");
+
+		Assert.Equal(FamilyInvitationAcceptanceStatus.InvalidOrExpired, result.Status);
+		Assert.Null((await fixture.Db.FamilyInvitations.AsNoTracking().SingleAsync()).ConsumedAtUtc);
+		Assert.Equal(FamilyMembershipStatus.Invited,
+			(await fixture.Db.FamilyMemberships.AsNoTracking().SingleAsync()).Status);
+	}
+
+	[Fact]
+	public async Task Migration_WhenAppliedToSqlite_CreatesFamilyAndInvitationTables()
+	{
+		await using var connection = new SqliteConnection("Data Source=:memory:");
+		await connection.OpenAsync();
+		var options = new DbContextOptionsBuilder<LumaCoreDbContext>()
+			.UseSqlite(connection)
+			.Options;
+		await using var db = new LumaCoreDbContext(options);
+
+		await db.Database.MigrateAsync();
+
+		Assert.Equal(0, await db.Families.CountAsync());
+		Assert.Equal(0, await db.FamilyMemberships.CountAsync());
+		Assert.Equal(0, await db.FamilyInvitations.CountAsync());
+	}
+
+	[Fact]
 	public async Task AcceptAsync_WhenMembershipIsNoLongerInvited_DoesNotConsumeTokenOrSetPassword()
 	{
 		await using var fixture = await Fixture.CreateAsync();
@@ -116,15 +166,17 @@ public sealed class FamilyInvitationServiceTests
 		public FamilyEntity Family { get; }
 		public UserEntity User { get; }
 		public Pbkdf2PasswordHasher Hasher { get; }
+		private readonly MutableTimeProvider mClock;
 
 		private Fixture(SqliteConnection connection, LumaCoreDbContext db,
-			FamilyEntity family, UserEntity user, Pbkdf2PasswordHasher hasher)
+			FamilyEntity family, UserEntity user, Pbkdf2PasswordHasher hasher, MutableTimeProvider clock)
 		{
 			mConnection = connection;
 			Db = db;
 			Family = family;
 			User = user;
 			Hasher = hasher;
+			mClock = clock;
 		}
 
 		public static async Task<Fixture> CreateAsync()
@@ -136,12 +188,14 @@ public sealed class FamilyInvitationServiceTests
 				.Options;
 			var db = new LumaCoreDbContext(options);
 			await db.Database.EnsureCreatedAsync();
+			var clock = new MutableTimeProvider(DateTimeOffset.UtcNow);
+			DateTime now = clock.GetUtcNow().UtcDateTime;
 
 			var family = new FamilyEntity
 			{
 				PublicId = Guid.NewGuid(),
 				Name = "Invitation test family",
-				CreatedAtUtc = DateTime.UtcNow
+				CreatedAtUtc = now
 			};
 			var participant = new ParticipantEntity
 			{
@@ -172,23 +226,32 @@ public sealed class FamilyInvitationServiceTests
 				User = user,
 				Role = FamilyMembershipRole.Member,
 				Status = FamilyMembershipStatus.Invited,
-				InvitedAtUtc = DateTime.UtcNow
+				InvitedAtUtc = now
 			});
 			await db.SaveChangesAsync();
-			return new Fixture(connection, db, family, user, hasher);
+			return new Fixture(connection, db, family, user, hasher, clock);
 		}
 
 		public FamilyInvitationService CreateService() => new(
 			Db,
 			new AllowInvitationAuthorizer(),
 			Hasher,
-			TimeProvider.System,
+			mClock,
 			Options.Create(new FamilyInvitationOptions()));
+
+		public void AdvanceClock(TimeSpan duration) => mClock.Advance(duration);
 
 		public async ValueTask DisposeAsync()
 		{
 			await Db.DisposeAsync();
 			await mConnection.DisposeAsync();
 		}
+	}
+
+	private sealed class MutableTimeProvider(DateTimeOffset initialTime) : TimeProvider
+	{
+		private DateTimeOffset mNow = initialTime;
+		public override DateTimeOffset GetUtcNow() => mNow;
+		public void Advance(TimeSpan duration) => mNow = mNow.Add(duration);
 	}
 }
