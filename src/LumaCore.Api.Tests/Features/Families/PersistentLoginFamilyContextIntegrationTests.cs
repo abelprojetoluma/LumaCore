@@ -131,6 +131,13 @@ public sealed class PersistentLoginFamilyContextIntegrationTests
         Assert.Equal(participantPublicId, context.ParticipantId);
         Assert.Equal(tokenId, context.TokenId);
         Assert.Equal(sNow.AddMinutes(30), context.ExpiresAtUtc);
+        Assert.True(await resolver.IsStillAuthorizedAsync(context));
+
+        // Membership removal must invalidate an already-issued conversation context.
+        membership.Status = FamilyMembershipStatus.Inactive;
+        await db.SaveChangesAsync();
+
+        Assert.False(await resolver.IsStillAuthorizedAsync(context));
     }
 
     private sealed class NonRevokedTokenService : ITokenRevocationService
