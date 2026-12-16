@@ -1,0 +1,194 @@
+// Copyright (c) 2026 LumaCoreTech
+// SPDX-License-Identifier: MIT
+// Project: https://github.com/LumaCoreTech/LumaCore
+
+using System.Security.Claims;
+
+using LumaCore.Api.Features.UserManagement;
+using LumaCore.Core.Cryptography;
+using LumaCore.Data;
+using LumaCore.Data.Entities;
+
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+using Xunit;
+
+namespace LumaCore.Api.Tests.Features.UserManagement;
+
+[Trait("Category", "UserManagement")]
+public sealed class FamilyInvitationServiceTests
+{
+	[Fact]
+	public async Task IssueAndAcceptAsync_StoresOnlyDigestAndActivatesMembershipOnce()
+	{
+		await using var fixture = await Fixture.CreateAsync();
+		var service = fixture.CreateService();
+		ClaimsPrincipal host = AuthenticatedHost();
+
+		FamilyInvitationIssueResult issued = await service.IssueAsync(
+			host, fixture.Family.PublicId, fixture.User.Username);
+
+		Assert.Equal(FamilyInvitationIssueStatus.Issued, issued.Status);
+		Assert.NotNull(issued.Token);
+		Assert.Equal(43, issued.Token!.Length);
+		FamilyInvitationEntity stored = await fixture.Db.FamilyInvitations.SingleAsync();
+		Assert.Equal(64, stored.TokenDigest.Length);
+		Assert.NotEqual(issued.Token, stored.TokenDigest);
+		Assert.Equal(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+			Convert.FromBase64String(issued.Token.Replace('-', '+').Replace('_', '/') + "="))),
+			stored.TokenDigest);
+
+		FamilyInvitationAcceptanceResult accepted = await service.AcceptAsync(issued.Token, "a-new-secure-password");
+		Assert.Equal(FamilyInvitationAcceptanceStatus.Accepted, accepted.Status);
+
+		FamilyMembershipEntity membership = await fixture.Db.FamilyMemberships.SingleAsync();
+		UserEntity user = await fixture.Db.Users.SingleAsync();
+		Assert.Equal(FamilyMembershipStatus.Active, membership.Status);
+		Assert.NotNull(membership.JoinedAtUtc);
+		Assert.True(fixture.Hasher.Verify("a-new-secure-password".AsSpan(), user.PasswordHash.AsSpan()));
+
+		FamilyInvitationAcceptanceResult replay = await service.AcceptAsync(issued.Token, "another-password");
+		Assert.Equal(FamilyInvitationAcceptanceStatus.InvalidOrExpired, replay.Status);
+	}
+
+	[Fact]
+	public async Task IssueAsync_WhenResent_RevokesPreviousToken()
+	{
+		await using var fixture = await Fixture.CreateAsync();
+		var service = fixture.CreateService();
+		ClaimsPrincipal host = AuthenticatedHost();
+
+		FamilyInvitationIssueResult first = await service.IssueAsync(host, fixture.Family.PublicId, fixture.User.Username);
+		FamilyInvitationIssueResult second = await service.IssueAsync(host, fixture.Family.PublicId, fixture.User.Username);
+
+		Assert.Equal(FamilyInvitationIssueStatus.Issued, first.Status);
+		Assert.Equal(FamilyInvitationIssueStatus.Issued, second.Status);
+		FamilyInvitationEntity[] invitations = await fixture.Db.FamilyInvitations.OrderBy(x => x.Id).ToArrayAsync();
+		Assert.Equal(2, invitations.Length);
+		Assert.NotNull(invitations[0].RevokedAtUtc);
+		Assert.Null(invitations[1].RevokedAtUtc);
+
+		FamilyInvitationAcceptanceResult oldToken = await service.AcceptAsync(first.Token!, "a-new-secure-password");
+		Assert.Equal(FamilyInvitationAcceptanceStatus.InvalidOrExpired, oldToken.Status);
+		FamilyInvitationAcceptanceResult currentToken = await service.AcceptAsync(second.Token!, "a-new-secure-password");
+		Assert.Equal(FamilyInvitationAcceptanceStatus.Accepted, currentToken.Status);
+	}
+
+	[Fact]
+	public async Task AcceptAsync_WhenMembershipIsNoLongerInvited_DoesNotConsumeTokenOrSetPassword()
+	{
+		await using var fixture = await Fixture.CreateAsync();
+		var service = fixture.CreateService();
+		FamilyInvitationIssueResult issued = await service.IssueAsync(
+			AuthenticatedHost(), fixture.Family.PublicId, fixture.User.Username);
+
+		await fixture.Db.FamilyMemberships.ExecuteUpdateAsync(
+			updates => updates.SetProperty(x => x.Status, FamilyMembershipStatus.Suspended));
+
+		FamilyInvitationAcceptanceResult result = await service.AcceptAsync(issued.Token!, "a-new-secure-password");
+
+		Assert.Equal(FamilyInvitationAcceptanceStatus.InvalidOrExpired, result.Status);
+		Assert.Null((await fixture.Db.FamilyInvitations.SingleAsync()).ConsumedAtUtc);
+		Assert.Equal(FamilyMembershipStatus.Suspended, (await fixture.Db.FamilyMemberships.SingleAsync()).Status);
+		Assert.False(fixture.Hasher.Verify("a-new-secure-password".AsSpan(),
+			(await fixture.Db.Users.SingleAsync()).PasswordHash.AsSpan()));
+	}
+
+	private static ClaimsPrincipal AuthenticatedHost() =>
+		new(new ClaimsIdentity(
+			[new Claim("sub", "persisted-host-user")],
+			"test"));
+
+	private sealed class AllowInvitationAuthorizer : IFamilyAccountProvisioningAuthorizer
+	{
+		public Task<bool> CanInviteMemberAsync(
+			ClaimsPrincipal caller,
+			Guid familyPublicId,
+			CancellationToken cancellationToken = default) => Task.FromResult(true);
+	}
+
+	private sealed class Fixture : IAsyncDisposable
+	{
+		private readonly SqliteConnection mConnection;
+		public LumaCoreDbContext Db { get; }
+		public FamilyEntity Family { get; }
+		public UserEntity User { get; }
+		public Pbkdf2PasswordHasher Hasher { get; }
+
+		private Fixture(SqliteConnection connection, LumaCoreDbContext db,
+			FamilyEntity family, UserEntity user, Pbkdf2PasswordHasher hasher)
+		{
+			mConnection = connection;
+			Db = db;
+			Family = family;
+			User = user;
+			Hasher = hasher;
+		}
+
+		public static async Task<Fixture> CreateAsync()
+		{
+			var connection = new SqliteConnection("Data Source=:memory:");
+			await connection.OpenAsync();
+			var options = new DbContextOptionsBuilder<LumaCoreDbContext>()
+				.UseSqlite(connection)
+				.Options;
+			var db = new LumaCoreDbContext(options);
+			await db.Database.EnsureCreatedAsync();
+
+			var family = new FamilyEntity
+			{
+				PublicId = Guid.NewGuid(),
+				Name = "Invitation test family",
+				CreatedAtUtc = DateTime.UtcNow
+			};
+			var participant = new ParticipantEntity
+			{
+				PublicId = Guid.NewGuid(),
+				DisplayName = "Invited member",
+				CreatedAtUtc = DateTime.UtcNow
+			};
+			db.Families.Add(family);
+			db.Participants.Add(participant);
+			await db.SaveChangesAsync();
+
+			var hasher = new Pbkdf2PasswordHasher(new PasswordHashingOptions
+			{
+				Iterations = PasswordHashingOptions.MinAllowedIterations
+			});
+			var user = new UserEntity
+			{
+				Participant = participant,
+				Username = "InvitedMember",
+				UsernameNormalized = "INVITEDMEMBER",
+				PasswordHash = hasher.Hash("unshared-placeholder-secret".AsSpan()),
+				CreatedAtUtc = DateTime.UtcNow
+			};
+			db.Users.Add(user);
+			db.FamilyMemberships.Add(new FamilyMembershipEntity
+			{
+				Family = family,
+				User = user,
+				Role = FamilyMembershipRole.Member,
+				Status = FamilyMembershipStatus.Invited,
+				InvitedAtUtc = DateTime.UtcNow
+			});
+			await db.SaveChangesAsync();
+			return new Fixture(connection, db, family, user, hasher);
+		}
+
+		public FamilyInvitationService CreateService() => new(
+			Db,
+			new AllowInvitationAuthorizer(),
+			Hasher,
+			TimeProvider.System,
+			Options.Create(new FamilyInvitationOptions()));
+
+		public async ValueTask DisposeAsync()
+		{
+			await Db.DisposeAsync();
+			await mConnection.DisposeAsync();
+		}
+	}
+}
