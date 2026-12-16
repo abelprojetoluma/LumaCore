@@ -107,6 +107,11 @@ sealed class FamilyAccountProvisioningService : IFamilyAccountProvisioningServic
 			return new AccountProvisioningResult(AccountProvisioningStatus.InvalidInput);
 		}
 
+		// Keep authorization, family resolution, and writes in one transaction to narrow TOCTOU windows.
+		await using var transaction = await mDbContext.Database
+			.BeginTransactionAsync(cancellationToken)
+			.ConfigureAwait(false);
+
 		// Authorize before looking up the family to avoid exposing family existence.
 		if (!await mAuthorizer.CanInviteMemberAsync(
 				caller, request.FamilyPublicId, cancellationToken).ConfigureAwait(false))
@@ -179,25 +184,14 @@ sealed class FamilyAccountProvisioningService : IFamilyAccountProvisioningServic
 			InvitedAtUtc = now
 		};
 
-		await using var transaction = await mDbContext.Database
-			.BeginTransactionAsync(cancellationToken)
-			.ConfigureAwait(false);
-		try
-		{
-			mDbContext.Participants.Add(participant);
-			mDbContext.Users.Add(user);
-			mDbContext.FamilyMemberships.Add(membership);
-			await mDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-			await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+		mDbContext.Participants.Add(participant);
+		mDbContext.Users.Add(user);
+		mDbContext.FamilyMemberships.Add(membership);
+		await mDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+		await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
 
-			return new AccountProvisioningResult(
-				AccountProvisioningStatus.Created,
-				participant.PublicId);
-		}
-		catch (DbUpdateException)
-		{
-			await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false);
-			return new AccountProvisioningResult(AccountProvisioningStatus.Conflict);
-		}
+		return new AccountProvisioningResult(
+			AccountProvisioningStatus.Created,
+			participant.PublicId);
 	}
 }
