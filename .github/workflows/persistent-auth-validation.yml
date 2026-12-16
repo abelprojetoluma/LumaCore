@@ -21,6 +21,7 @@ on:
       - workstream/04-persistent-authentication
       - integration/auth-family-invitations-crypto
       - feature/persisted-family-context-resolver
+      - test/persistent-login-family-context-chain
     paths:
       - 'src/LumaCore.Api/Features/UserManagement/**'
       - 'src/LumaCore.Api/Features/Families/**'
