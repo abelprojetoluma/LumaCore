@@ -31,7 +31,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: persistent-auth-validation
+  # Keep validation runs for separate stacked PRs independent.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
