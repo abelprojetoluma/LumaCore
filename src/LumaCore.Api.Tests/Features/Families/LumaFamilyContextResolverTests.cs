@@ -31,11 +31,11 @@ public sealed class LumaFamilyContextResolverTests
         var resolver = database.CreateResolver(new FakeTokenRevocationService());
 
         LumaFamilyContext? context = await resolver.ResolveAsync(
-            CreatePrincipal(database.UserId.ToString(), sNow.AddMinutes(10), "session-1"),
+            CreatePrincipal(database.UserId.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), sNow.AddMinutes(10), "session-1"),
             database.FamilyPublicId);
 
         Assert.NotNull(context);
-        Assert.Equal(database.UserId.ToString(), context.UserId);
+        Assert.Equal(database.UserId.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), context.UserId);
         Assert.Equal(database.FamilyPublicId, context.FamilyPublicId);
         Assert.Equal(database.ParticipantPublicId, context.ParticipantPublicId);
         Assert.Equal(FamilyMembershipRole.Adult, context.Role);
@@ -61,7 +61,7 @@ public sealed class LumaFamilyContextResolverTests
         var resolver = database.CreateResolver(new FakeTokenRevocationService());
         var principal = new ClaimsPrincipal(new ClaimsIdentity(
             [
-                new Claim(ClaimTypes.NameIdentifier, database.UserId.ToString()),
+                new Claim(ClaimTypes.NameIdentifier, database.UserId.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)),
                 new Claim("jti", "session-1"),
                 new Claim("exp", sNow.AddMinutes(10).ToUnixTimeSeconds().ToString(
                     System.Globalization.CultureInfo.InvariantCulture))
@@ -80,7 +80,7 @@ public sealed class LumaFamilyContextResolverTests
         var resolver = database.CreateResolver(new FakeTokenRevocationService());
 
         LumaFamilyContext? context = await resolver.ResolveAsync(
-            CreatePrincipal(database.UserId.ToString(), sNow.AddMinutes(10), "session-1"),
+            CreatePrincipal(database.UserId.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), sNow.AddMinutes(10), "session-1"),
             database.FamilyPublicId);
 
         Assert.Null(context);
@@ -93,7 +93,7 @@ public sealed class LumaFamilyContextResolverTests
         var resolver = database.CreateResolver(new FakeTokenRevocationService());
 
         LumaFamilyContext? context = await resolver.ResolveAsync(
-            CreatePrincipal(database.UserId.ToString(), sNow.AddMinutes(10), "session-1"),
+            CreatePrincipal(database.UserId.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), sNow.AddMinutes(10), "session-1"),
             Guid.NewGuid());
 
         Assert.Null(context);
@@ -106,7 +106,7 @@ public sealed class LumaFamilyContextResolverTests
         var resolver = database.CreateResolver(new FakeTokenRevocationService());
 
         LumaFamilyContext? expired = await resolver.ResolveAsync(
-            CreatePrincipal(database.UserId.ToString(), sNow, "session-expired"),
+            CreatePrincipal(database.UserId.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), sNow, "session-expired"),
             database.FamilyPublicId);
         Assert.Null(expired);
 
@@ -115,7 +115,7 @@ public sealed class LumaFamilyContextResolverTests
         resolver = database.CreateResolver(revocation);
 
         LumaFamilyContext? revoked = await resolver.ResolveAsync(
-            CreatePrincipal(database.UserId.ToString(), sNow.AddMinutes(10), "session-revoked"),
+            CreatePrincipal(database.UserId.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), sNow.AddMinutes(10), "session-revoked"),
             database.FamilyPublicId);
         Assert.Null(revoked);
     }
@@ -127,7 +127,7 @@ public sealed class LumaFamilyContextResolverTests
         var resolver = database.CreateResolver(new FakeTokenRevocationService());
         LumaFamilyContext context = Assert.IsType<LumaFamilyContext>(
             await resolver.ResolveAsync(
-                CreatePrincipal(database.UserId.ToString(), sNow.AddMinutes(10), "session-1"),
+                CreatePrincipal(database.UserId.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), sNow.AddMinutes(10), "session-1"),
                 database.FamilyPublicId));
 
         FamilyMembershipEntity membership = await database.Db.FamilyMemberships.SingleAsync();
@@ -149,7 +149,7 @@ public sealed class LumaFamilyContextResolverTests
         var resolver = database.CreateResolver(new FakeTokenRevocationService());
         LumaFamilyContext context = Assert.IsType<LumaFamilyContext>(
             await resolver.ResolveAsync(
-                CreatePrincipal(database.UserId.ToString(), sNow.AddMinutes(10), "session-1"),
+                CreatePrincipal(database.UserId.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), sNow.AddMinutes(10), "session-1"),
                 database.FamilyPublicId));
 
         UserEntity user = await database.Db.Users.SingleAsync();
