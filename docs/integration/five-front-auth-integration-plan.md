@@ -2,6 +2,25 @@
 
 Status: active coordination contract. Implementation gates remain open until verified by integrated CI.
 
+## Latest verified baseline — 16 December 2026 (rechecked)
+- PR #17 head validation is green across PostgreSQL, SQL Server, SQLite, Windows CI, and Ubuntu CI.
+- PR #18 dedicated controlled-provisioning validation is green.
+- PR #19 dedicated invitation-lifecycle validation is green.
+- PR #15 persistent-authentication workflow builds successfully, but its full solution test step fails: 37 Core tests and 1 Data test fail; API tests pass (212/212) and BackgroundProcessing tests pass (118/118). This is an existing baseline blocker, not a green authentication gate.
+- PR #15, #17, #18, #19, and #21 remain draft/open; no merge or integrated lifecycle validation is established by these isolated runs.
+- PR #17's green provider matrix does not resolve the verified contract mismatch with #15 and the newer #18/#19 membership schema.
+
+## Current verified gate status
+| Front | Evidence | Remaining blocker |
+|---|---|---|
+| 1. Immutable identity | #15 build passes; API suite 212/212 | Full solution tests fail (37 Core, 1 Data); resolver still treats `sub` as username in #17 |
+| 2. Family context | #17 SQLite, PostgreSQL, SQL Server, Windows and Ubuntu workflows pass | Reconcile UserId subject, public family GUID lookup, and current membership status model |
+| 3. Provisioning authorization | #18 dedicated workflow passes | Production host-owned authorizer and role policy still not registered/verified |
+| 4. Invitation lifecycle | #19 dedicated workflow passes | Private delivery/outbox, rate limiting, concurrency and provider migration validation remain |
+| 5. End-to-end integration | Contract and test sequence documented in this PR | No integrated login-to-family-to-invitation test run yet |
+
+These results are evidence for isolated workstream checks only. Do not mark the milestone complete or expose public provisioning/invitation endpoints until the remaining blockers and integrated gates pass.
+
 ## Latest verified baseline — 16 December 2026
 - PR #17, #18, #19, and #20 are open draft pull requests; none is merged.
 - PR #19 validation run 49782025818 completed successfully: restore, full solution build, and API suite.
