@@ -96,6 +96,20 @@ public sealed class FamilyInvitationServiceTests
 	}
 
 	[Fact]
+	public async Task IssueAsync_WhenHostAuthorizationIsDenied_DoesNotCreateInvitation()
+	{
+		await using var fixture = await Fixture.CreateAsync();
+		var service = fixture.CreateService(allowInvitation: false);
+
+		FamilyInvitationIssueResult result = await service.IssueAsync(
+			AuthenticatedHost(), fixture.Family.PublicId, fixture.User.Username);
+
+		Assert.Equal(FamilyInvitationIssueStatus.UnauthorizedOrUnavailable, result.Status);
+		Assert.Null(result.Token);
+		Assert.Empty(await fixture.Db.FamilyInvitations.AsNoTracking().ToListAsync());
+	}
+
+	[Fact]
 	public async Task IssueAsync_WhenCallerIsUnauthenticated_DoesNotIssueToken()
 	{
 		await using var fixture = await Fixture.CreateAsync();
@@ -171,12 +185,12 @@ public sealed class FamilyInvitationServiceTests
 			[new Claim("sub", "persisted-host-user")],
 			"test"));
 
-	private sealed class AllowInvitationAuthorizer : IFamilyAccountProvisioningAuthorizer
+	private sealed class AllowInvitationAuthorizer(bool allow) : IFamilyAccountProvisioningAuthorizer
 	{
 		public Task<bool> CanInviteMemberAsync(
 			ClaimsPrincipal caller,
 			Guid familyPublicId,
-			CancellationToken cancellationToken = default) => Task.FromResult(true);
+			CancellationToken cancellationToken = default) => Task.FromResult(allow);
 	}
 
 	private sealed class Fixture : IAsyncDisposable
@@ -252,9 +266,9 @@ public sealed class FamilyInvitationServiceTests
 			return new Fixture(connection, db, family, user, hasher, clock);
 		}
 
-		public FamilyInvitationService CreateService() => new(
+		public FamilyInvitationService CreateService(bool allowInvitation = true) => new(
 			Db,
-			new AllowInvitationAuthorizer(),
+			new AllowInvitationAuthorizer(allowInvitation),
 			Hasher,
 			mClock,
 			Options.Create(new FamilyInvitationOptions()));
