@@ -93,6 +93,13 @@ public sealed class PersistentLoginFamilyContextIntegrationTests
         var timeProvider = new FixedTimeProvider(sNow);
         var authentication = new PersistentUserAuthenticationService(db, passwordHasher, timeProvider);
 
+        AuthenticatedUser? rejected = await authentication.AuthenticateAsync(
+            "family.member",
+            "incorrect password");
+
+        Assert.Null(rejected);
+        Assert.Null((await db.Users.SingleAsync()).LastLoginAtUtc);
+
         AuthenticatedUser? authenticated = await authentication.AuthenticateAsync(
             "family.member",
             "correct horse battery staple");
