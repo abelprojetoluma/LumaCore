@@ -16,7 +16,7 @@
 - No public HTTP endpoint has been mapped. The raw token must not be returned to an untrusted client or written to logs.
 - The host must register a real IFamilyAccountProvisioningAuthorizer implementation that resolves current persisted family authority. The test authorizer is not a production implementation.
 - A delivery adapter (email or another approved private channel), retry/outbox handling, and rate limiting are not implemented.
-- Provider-specific migration execution and concurrency behavior still require validation against PostgreSQL and SQL Server in addition to SQLite.
+- The dedicated GitHub Actions build and API suite passed (221/221) on the current PR head. Provider-specific migration execution and concurrency behavior still require validation against PostgreSQL and SQL Server in addition to SQLite.
 - The JWT subject / UserId reconciliation with the family resolver remains a prerequisite for the combined login-to-family authorization path.
 - The full solution still has the previously documented baseline failures in Core and Data test projects; this workstream does not suppress those failures.
 
