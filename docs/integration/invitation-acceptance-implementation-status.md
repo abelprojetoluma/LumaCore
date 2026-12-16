@@ -13,11 +13,11 @@
 
 ## Deliberate non-goals / remaining integration work
 
-- No public HTTP endpoint has been mapped. The raw token must not be returned to an untrusted client or written to logs.
-- The host must register a real IFamilyAccountProvisioningAuthorizer implementation that resolves current persisted family authority. The test authorizer is not a production implementation.
-- A delivery adapter (email or another approved private channel), retry/outbox handling, and rate limiting are not implemented.
-- The dedicated GitHub Actions build and API suite passed (222/222) on the current PR head. Provider-specific migration execution and concurrency behavior still require validation against PostgreSQL and SQL Server in addition to SQLite.
-- The JWT subject / UserId reconciliation with the family resolver remains a prerequisite for the combined login-to-family authorization path.
+- No public HTTP endpoint has been mapped. The raw token must not be returned to an untrusted client or written to logs; it remains available only to the trusted host until a private delivery adapter exists.
+- The stacked authentication/family-context workstream now supplies a persisted production authorizer: only an authenticated, unrevoked user with an active Owner membership in the target family can issue or revoke invitations. SQLite coverage is included; end-to-end API coverage is still required.
+- A delivery adapter (email or another approved private channel), retry/outbox handling, and rate limiting are not implemented. Recipient contact data and provider/key-management decisions must be defined before adding an endpoint; a token must not be placed in a public response or plaintext outbox.
+- The earlier invitation-only workflow passed 222/222 API tests on its then-current head. The combined stacked branch has not yet passed CI. Provider-specific migration execution and concurrency behavior still require validation against PostgreSQL and SQL Server in addition to SQLite.
+- The family resolver now interprets the JWT `sub` as the persistent numeric UserId and resolves the participant through an active persisted membership. A combined login → family-context → invitation authorization integration test remains required.
 - The full solution still has the previously documented baseline failures in Core and Data test projects; this workstream does not suppress those failures.
 
 ## Safety gate
