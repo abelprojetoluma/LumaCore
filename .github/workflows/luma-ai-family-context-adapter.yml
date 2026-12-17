@@ -5,6 +5,7 @@ on:
     paths:
       - 'src/LumaCore.LumaAIAdapter/**'
       - 'src/LumaCore.Api/Features/Families/**'
+      - 'src/Directory.Packages.props'
       - '.github/workflows/luma-ai-family-context-adapter.yml'
   push:
     branches:
@@ -12,10 +13,13 @@ on:
     paths:
       - 'src/LumaCore.LumaAIAdapter/**'
       - 'src/LumaCore.Api/Features/Families/**'
+      - 'src/Directory.Packages.props'
       - '.github/workflows/luma-ai-family-context-adapter.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
+  packages: read
 
 concurrency:
   group: luma-ai-family-context-adapter-${{ github.ref }}
@@ -24,19 +28,26 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PACKAGE_TOKEN: ${{ secrets.LUMA_AI_PACKAGES_TOKEN || github.token }}
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
     steps:
       - name: Checkout LumaCore
-        uses: actions/checkout@v4
-      - name: Checkout Luma.AI source contracts
-        uses: actions/checkout@v4
-        with:
-          repository: abelprojetoluma/Luma.Ai
-          ref: main
-          path: Luma.Ai
-          token: ${{ secrets.LUMA_AI_READ_TOKEN }}
+        uses: actions/checkout@v5
       - name: Set up .NET 10
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
-      - run: dotnet restore src/LumaCore.LumaAIAdapter/LumaCore.LumaAIAdapter.csproj
-      - run: dotnet build src/LumaCore.LumaAIAdapter/LumaCore.LumaAIAdapter.csproj --no-restore --configuration Release
+      - name: Configure GitHub Packages feed
+        env:
+          PACKAGE_USER: ${{ github.actor }}
+        run: |
+          dotnet nuget add source "https://nuget.pkg.github.com/abelprojetoluma/index.json" \
+            --name github-luma-ai --username "$PACKAGE_USER" \
+            --password "$PACKAGE_TOKEN" --store-password-in-clear-text
+      - name: Restore adapter
+        run: dotnet restore src/LumaCore.LumaAIAdapter/LumaCore.LumaAIAdapter.csproj
+      - name: Build adapter
+        run: dotnet build src/LumaCore.LumaAIAdapter/LumaCore.LumaAIAdapter.csproj --no-restore --configuration Release
