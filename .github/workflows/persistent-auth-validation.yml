@@ -55,10 +55,7 @@ jobs:
       - name: Configure GitHub Packages feed
         env:
           PACKAGE_USER: ${{ github.actor }}
-        run: |
-          dotnet nuget add source "https://nuget.pkg.github.com/abelprojetoluma/index.json" \\
-            --name github-luma-ai --username "$PACKAGE_USER" \\
-            --password "$PACKAGE_TOKEN" --store-password-in-clear-text
+        run: dotnet nuget add source "https://nuget.pkg.github.com/abelprojetoluma/index.json" --name github-luma-ai --username "$PACKAGE_USER" --password "$PACKAGE_TOKEN" --store-password-in-clear-text
       - name: Restore
         run: dotnet restore LumaCore.sln
       - name: Build
