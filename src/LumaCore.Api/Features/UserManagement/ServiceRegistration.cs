@@ -29,7 +29,9 @@ static class ServiceRegistration
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        services.AddFeatureOptions<PasswordHashingOptions>(configuration, PasswordHashingOptions.SectionName);
+        services.AddFeatureOptions<PasswordHashingOptions>(
+            configuration,
+            PasswordHashingOptions.SectionName);
 
         services.TryAddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
         services.TryAddSingleton<TimeProvider>(_ => TimeProvider.System);
