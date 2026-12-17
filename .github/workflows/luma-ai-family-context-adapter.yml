@@ -1,0 +1,35 @@
+name: Luma.AI family-context adapter validation
+
+on:
+  pull_request:
+    paths:
+      - 'src/LumaCore.LumaAIAdapter/**'
+      - 'src/LumaCore.Api/Features/Families/**'
+      - 'src/Directory.Packages.props'
+      - '.github/workflows/luma-ai-family-context-adapter.yml'
+  push:
+    branches:
+      - integration/luma-ai-family-context-bridge-2026-12-16
+    paths:
+      - 'src/LumaCore.LumaAIAdapter/**'
+      - 'src/LumaCore.Api/Features/Families/**'
+      - 'src/Directory.Packages.props'
+      - '.github/workflows/luma-ai-family-context-adapter.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: luma-ai-family-context-adapter-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet restore src/LumaCore.LumaAIAdapter/LumaCore.LumaAIAdapter.csproj
+      - run: dotnet build src/LumaCore.LumaAIAdapter/LumaCore.LumaAIAdapter.csproj --no-restore --configuration Release
