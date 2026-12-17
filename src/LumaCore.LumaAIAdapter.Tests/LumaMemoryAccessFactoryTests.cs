@@ -109,11 +109,13 @@ public sealed class LumaMemoryAccessFactoryTests
         var secondAccount = Guid.NewGuid();
         var store = new RecordingMemoryStore();
 
-        var firstSessions = new SequenceSessionAccessor(_ => CreateSession(firstAccount));
+        var firstSession = CreateSession(firstAccount);
+        var firstSessions = new SequenceSessionAccessor(_ => firstSession);
         var firstMemberships = new SequenceMembershipResolver(_ => CreateMembership(firstAccount, familyId));
         var firstFactory = CreateFactory(firstSessions, firstMemberships, store);
 
-        var secondSessions = new SequenceSessionAccessor(_ => CreateSession(secondAccount));
+        var secondSession = CreateSession(secondAccount);
+        var secondSessions = new SequenceSessionAccessor(_ => secondSession);
         var secondMemberships = new SequenceMembershipResolver(_ => CreateMembership(secondAccount, familyId));
         var secondFactory = CreateFactory(secondSessions, secondMemberships, store);
 
