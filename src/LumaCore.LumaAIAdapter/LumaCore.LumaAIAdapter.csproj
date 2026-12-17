@@ -10,6 +10,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\\LumaCore.Api\\LumaCore.Api.csproj" />
-    <ProjectReference Include="..\\..\\Luma.Ai\\src\\Luma.AI.Core\\Luma.AI.Core.csproj" />
+    <PackageReference Include="Luma.AI.Core" />
   </ItemGroup>
 </Project>
