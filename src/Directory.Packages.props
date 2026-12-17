@@ -3,6 +3,7 @@
 		<ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
 	</PropertyGroup>
 	<ItemGroup>
+		<PackageVersion Include="Luma.AI.Core" Version="2.0.0-preview.2" />
 		<PackageVersion Include="Asp.Versioning.Http" Version="8.1.1" />
 		<PackageVersion Include="Asp.Versioning.Mvc.ApiExplorer" Version="8.1.1" />
 		<PackageVersion Include="coverlet.msbuild" Version="8.0.1" />
