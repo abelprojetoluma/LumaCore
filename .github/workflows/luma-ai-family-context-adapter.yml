@@ -10,14 +10,6 @@ on:
       - 'src/LumaCore.Api/Features/Families/**'
       - 'src/Directory.Packages.props'
       - '.github/workflows/luma-ai-family-context-adapter.yml'
-  push:
-    branches:
-      - integration/luma-ai-family-context-bridge-2026-12-16
-    paths:
-      - 'src/LumaCore.LumaAIAdapter/**'
-      - 'src/LumaCore.Api/Features/Families/**'
-      - 'src/Directory.Packages.props'
-      - '.github/workflows/luma-ai-family-context-adapter.yml'
   workflow_dispatch:
 
 permissions:
