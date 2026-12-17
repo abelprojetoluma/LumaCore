@@ -11,6 +11,8 @@ on:
       - 'src/LumaCore.Api/Features/Families/**'
       - 'src/LumaCore.Api/Features/Auth/EndpointMapping.cs'
       - 'src/LumaCore.Api.Tests/**'
+      - 'src/LumaCore.LumaAIAdapter/**'
+      - 'src/Directory.Packages.props'
       - 'src/LumaCore.Data.Tests/**'
       - 'src/LumaCore.Core/Cryptography/**'
       - 'src/LumaCore.Core.Tests/**'
@@ -31,6 +33,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 concurrency:
   # Keep validation runs for separate stacked PRs independent.
@@ -40,6 +43,8 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    env:
+      PACKAGE_TOKEN: ${{ secrets.LUMA_AI_PACKAGES_TOKEN || github.token }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -47,6 +52,13 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - name: Configure GitHub Packages feed
+        env:
+          PACKAGE_USER: ${{ github.actor }}
+        run: |
+          dotnet nuget add source "https://nuget.pkg.github.com/abelprojetoluma/index.json" \\
+            --name github-luma-ai --username "$PACKAGE_USER" \\
+            --password "$PACKAGE_TOKEN" --store-password-in-clear-text
       - name: Restore
         run: dotnet restore LumaCore.sln
       - name: Build
