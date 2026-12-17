@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       package_version:
-        description: "Published Luma.AI.Core NuGet version to verify"
+        description: "Published Luma.AI NuGet package version to verify"
         required: true
         type: string
 
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   verify-package-access:
-    name: Authenticate and restore Luma.AI.Core
+    name: Authenticate and restore both Luma.AI packages
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -61,15 +61,25 @@ jobs:
           cd "$RUNNER_TEMP/luma-ai-package-probe"
           dotnet new classlib --framework net10.0 --no-restore
 
-      - name: Restore Luma.AI.Core from GitHub Packages
+      - name: Add both Luma.AI packages
         shell: bash
         run: |
           cd "$RUNNER_TEMP/luma-ai-package-probe"
           dotnet add package Luma.AI.Core \
             --version "$PACKAGE_VERSION" \
             --source github-luma-packages
+          dotnet add package LumaCore.LumaAIAdapter \
+            --version "$PACKAGE_VERSION" \
+            --source github-luma-packages
+
+      - name: Restore and compile both packages
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/luma-ai-package-probe"
           dotnet restore
           dotnet build --configuration Release --no-restore
 
-      - name: Report verified package
-        run: echo "Successfully restored and compiled Luma.AI.Core $PACKAGE_VERSION from GitHub Packages."
+      - name: Report verified packages
+        run: |
+          echo "Successfully restored and compiled Luma.AI.Core $PACKAGE_VERSION."
+          echo "Successfully restored and compiled LumaCore.LumaAIAdapter $PACKAGE_VERSION."
