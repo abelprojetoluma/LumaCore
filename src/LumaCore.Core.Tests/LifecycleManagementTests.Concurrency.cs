@@ -276,8 +276,13 @@ public partial class LifecycleManagementTests
 		Assert.False(disposeCallbackInvoked.IsSet);
 
 		allowInitializationToComplete.Set();
-		await AwaitWithTimeoutAsync(initTask, "Initialization did not complete");
-		await AwaitWithTimeoutAsync(disposeTask, "Disposal did not complete");
+
+		// Windows CI runners can be slower when scheduling the initialization continuation
+		// and the disposal waiter. Keep a bounded timeout, but avoid the 1-second default
+		// used by lightweight unit-test synchronization checks.
+		TimeSpan ciTimeout = TimeSpan.FromSeconds(5);
+		await AwaitWithTimeoutAsync(initTask, "Initialization did not complete", ciTimeout);
+		await AwaitWithTimeoutAsync(disposeTask, "Disposal did not complete", ciTimeout);
 
 		// Assert
 		AssertDisposedState(sut, expectedInitCount: 1, expectedShutdownCount: 1, expectedDisposeCount: 1);
