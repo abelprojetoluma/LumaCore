@@ -33,8 +33,7 @@ public sealed class LumaFamilyMemoryAuthorizationProvider : ILumaMemoryAuthoriza
             familyContext.ParticipantId.ToString("D"),
             familyContext.TokenId,
             familyContext.ExpiresAtUtc,
-            deviceId: null,
-            timeProvider: _clock);
+            deviceId: null);
     }
 
     public LumaExecutionContext ExecutionContext => _executionContext;
