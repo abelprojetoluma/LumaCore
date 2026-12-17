@@ -5,7 +5,6 @@ on:
     paths:
       - 'src/LumaCore.LumaAIAdapter/**'
       - 'src/LumaCore.Api/Features/Families/**'
-      - 'src/Directory.Packages.props'
       - '.github/workflows/luma-ai-family-context-adapter.yml'
   push:
     branches:
@@ -13,7 +12,6 @@ on:
     paths:
       - 'src/LumaCore.LumaAIAdapter/**'
       - 'src/LumaCore.Api/Features/Families/**'
-      - 'src/Directory.Packages.props'
       - '.github/workflows/luma-ai-family-context-adapter.yml'
 
 permissions:
@@ -27,8 +25,16 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - name: Checkout LumaCore
+        uses: actions/checkout@v4
+      - name: Checkout Luma.AI source contracts
+        uses: actions/checkout@v4
+        with:
+          repository: abelprojetoluma/Luma.Ai
+          ref: main
+          path: Luma.Ai
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
       - run: dotnet restore src/LumaCore.LumaAIAdapter/LumaCore.LumaAIAdapter.csproj
