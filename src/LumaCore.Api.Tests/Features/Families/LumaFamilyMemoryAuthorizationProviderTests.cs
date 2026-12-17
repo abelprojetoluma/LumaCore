@@ -13,19 +13,19 @@ namespace LumaCore.Api.Tests.Features.Families;
 
 public sealed class LumaFamilyMemoryAuthorizationProviderTests
 {
-    private static readonly DateTimeOffset sNow =
-        new(2026, 12, 17, 12, 0, 0, TimeSpan.Zero);
+    private static DateTimeOffset UtcNow => DateTimeOffset.UtcNow;
 
     [Fact]
     public async Task Factory_BindsMemoryToHostResolvedFamilyAndParticipant()
     {
-        var context = CreateContext(sNow.AddMinutes(10));
+        var now = UtcNow;
+        var context = CreateContext(now.AddMinutes(10));
         var resolver = new FakeResolver { IsAuthorized = true };
         var store = new FakeStore();
-        var memory = new LumaFamilyConversationMemoryFactory(store, resolver, new FixedTimeProvider(sNow))
+        var memory = new LumaFamilyConversationMemoryFactory(store, resolver, new FixedTimeProvider(now))
             .Create(context, "server-conversation-1");
 
-        await memory.AppendAsync(new LumaMessage("user", "hello", sNow));
+        await memory.AppendAsync(new LumaMessage("user", "hello", now));
 
         Assert.Equal(1, resolver.AuthorizationChecks);
         Assert.Equal(1, store.AddCalls);
@@ -38,10 +38,11 @@ public sealed class LumaFamilyMemoryAuthorizationProviderTests
     [Fact]
     public async Task ReadAsync_DeniesAccessAfterPersistedMembershipIsRevoked()
     {
-        var context = CreateContext(sNow.AddMinutes(10));
+        var now = UtcNow;
+        var context = CreateContext(now.AddMinutes(10));
         var resolver = new FakeResolver { IsAuthorized = false };
         var store = new FakeStore();
-        var memory = new LumaFamilyConversationMemoryFactory(store, resolver, new FixedTimeProvider(sNow))
+        var memory = new LumaFamilyConversationMemoryFactory(store, resolver, new FixedTimeProvider(now))
             .Create(context, "server-conversation-2");
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => memory.ReadAsync());
@@ -53,14 +54,17 @@ public sealed class LumaFamilyMemoryAuthorizationProviderTests
     [Fact]
     public async Task AppendAsync_DeniesExpiredContextBeforeCallingResolverOrStore()
     {
-        var context = CreateContext(sNow.AddSeconds(-1));
+        var clock = new AdjustableTimeProvider(UtcNow);
+        var context = CreateContext(clock.GetUtcNow().AddMinutes(10));
         var resolver = new FakeResolver { IsAuthorized = true };
         var store = new FakeStore();
-        var memory = new LumaFamilyConversationMemoryFactory(store, resolver, new FixedTimeProvider(sNow))
+        var memory = new LumaFamilyConversationMemoryFactory(store, resolver, clock)
             .Create(context, "server-conversation-3");
 
+        clock.Advance(TimeSpan.FromMinutes(11));
+
         await Assert.ThrowsAsync<UnauthorizedAccessException>(
-            () => memory.AppendAsync(new LumaMessage("user", "too late", sNow)));
+            () => memory.AppendAsync(new LumaMessage("user", "too late", clock.GetUtcNow())));
 
         Assert.Equal(0, resolver.AuthorizationChecks);
         Assert.Equal(0, store.AddCalls);
@@ -72,13 +76,14 @@ public sealed class LumaFamilyMemoryAuthorizationProviderTests
     [InlineData(" conversation-with-leading-space")]
     public void Factory_RejectsInvalidConversationIdentifiers(string conversationId)
     {
+        var now = UtcNow;
         var factory = new LumaFamilyConversationMemoryFactory(
             new FakeStore(),
             new FakeResolver(),
-            new FixedTimeProvider(sNow));
+            new FixedTimeProvider(now));
 
         Assert.Throws<ArgumentException>(() => factory.Create(
-            CreateContext(sNow.AddMinutes(10)),
+            CreateContext(now.AddMinutes(10)),
             conversationId));
     }
 
@@ -150,5 +155,14 @@ public sealed class LumaFamilyMemoryAuthorizationProviderTests
     private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    private sealed class AdjustableTimeProvider(DateTimeOffset now) : TimeProvider
+    {
+        private DateTimeOffset _now = now;
+
+        public override DateTimeOffset GetUtcNow() => _now;
+
+        public void Advance(TimeSpan duration) => _now = _now.Add(duration);
     }
 }
