@@ -1,5 +1,8 @@
 name: Luma.AI family-context adapter validation
 
+# This adapter depends on the persisted family-context contracts from
+# feature/persisted-family-context-resolver; keep PR #29 based on that contract branch.
+
 on:
   pull_request:
     paths:
