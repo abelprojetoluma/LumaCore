@@ -33,6 +33,7 @@ jobs:
           repository: abelprojetoluma/Luma.Ai
           ref: main
           path: Luma.Ai
+          token: ${{ secrets.LUMA_AI_READ_TOKEN }}
       - name: Set up .NET 10
         uses: actions/setup-dotnet@v4
         with:
