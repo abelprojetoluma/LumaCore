@@ -7,6 +7,8 @@ on:
   pull_request:
     paths:
       - 'src/LumaCore.LumaAIAdapter/**'
+      - 'src/LumaCore.Api.Tests/Features/Families/**'
+      - 'src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj'
       - 'src/LumaCore.Api/Features/Families/**'
       - 'src/Directory.Packages.props'
       - '.github/workflows/luma-ai-family-context-adapter.yml'
@@ -46,3 +48,7 @@ jobs:
         run: dotnet restore src/LumaCore.LumaAIAdapter/LumaCore.LumaAIAdapter.csproj
       - name: Build adapter
         run: dotnet build src/LumaCore.LumaAIAdapter/LumaCore.LumaAIAdapter.csproj --no-restore --configuration Release
+      - name: Restore adapter authorization tests
+        run: dotnet restore src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj
+      - name: Run adapter authorization tests
+        run: dotnet test src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj --no-restore --configuration Release --filter FullyQualifiedName~LumaFamilyMemoryAuthorizationProviderTests
