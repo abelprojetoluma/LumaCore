@@ -32,7 +32,7 @@ jobs:
       - name: Scaffold migration from the live model
         run: dotnet ef migrations add AddFamilyMemberships --project src/LumaCore.Data/LumaCore.Data.csproj --startup-project src/LumaCore.Data/LumaCore.Data.csproj --output-dir Migrations
 
-      - name: Validate generated migration and snapshot
+      - name: Run focused migration integration tests (xUnit v3 MTP)
         run: dotnet test src/LumaCore.Data.Tests/LumaCore.Data.Tests.csproj -c Release -- --filter-class "*MigrationIntegrationTests"
 
       - name: Upload generated migration and snapshot
