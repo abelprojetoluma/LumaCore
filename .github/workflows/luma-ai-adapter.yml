@@ -29,7 +29,7 @@ jobs:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
       PACKAGE_VERSION: ${{ inputs.package_version || '2.0.0-preview.3' }}
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PACKAGE_TOKEN: ${{ secrets.LUMA_AI_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
 
     steps:
       - name: Checkout LumaCore
@@ -58,7 +58,7 @@ jobs:
             "https://nuget.pkg.github.com/abelprojetoluma/index.json" \
             --name github-luma-packages \
             --username "$GITHUB_ACTOR" \
-            --password "$GITHUB_TOKEN" \
+            --password "$PACKAGE_TOKEN" \
             --store-password-in-clear-text
 
       # Keep nuget.org enabled for transitive dependencies (for example Microsoft.Data.Sqlite).
