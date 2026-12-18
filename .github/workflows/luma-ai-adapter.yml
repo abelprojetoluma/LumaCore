@@ -40,16 +40,6 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Configure private GitHub Packages feed
-        shell: bash
-        run: |
-          dotnet nuget add source \
-            "https://nuget.pkg.github.com/abelprojetoluma/index.json" \
-            --name github-luma-packages \
-            --username "${GITHUB_ACTOR}" \
-            --password "${GITHUB_TOKEN}" \
-            --store-password-in-clear-text
-
       - name: Validate package version input
         shell: bash
         run: |
@@ -58,12 +48,18 @@ jobs:
             exit 1
           fi
 
-      - name: Create isolated package probe
+      - name: Create isolated package probe and configure feed
         shell: bash
         run: |
           mkdir -p "$RUNNER_TEMP/luma-ai-package-probe"
           cd "$RUNNER_TEMP/luma-ai-package-probe"
           dotnet new classlib --framework net10.0 --no-restore
+          dotnet nuget add source \
+            "https://nuget.pkg.github.com/abelprojetoluma/index.json" \
+            --name github-luma-packages \
+            --username "$GITHUB_ACTOR" \
+            --password "$GITHUB_TOKEN" \
+            --store-password-in-clear-text
 
       - name: Add both Luma.AI packages
         shell: bash
