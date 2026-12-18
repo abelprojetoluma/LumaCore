@@ -43,7 +43,7 @@ jobs:
       - name: Validate package version input
         shell: bash
         run: |
-          if [[ ! "$PACKAGE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+          if [[ ! "$PACKAGE_VERSION" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$ ]]; then
             echo "Invalid NuGet version: $PACKAGE_VERSION" >&2
             exit 1
           fi
@@ -67,10 +67,10 @@ jobs:
           cd "$RUNNER_TEMP/luma-ai-package-probe"
           dotnet add package Luma.AI.Core \
             --version "$PACKAGE_VERSION" \
-            --source github-luma-packages
+            --source "https://nuget.pkg.github.com/abelprojetoluma/index.json"
           dotnet add package LumaCore.LumaAIAdapter \
             --version "$PACKAGE_VERSION" \
-            --source github-luma-packages
+            --source "https://nuget.pkg.github.com/abelprojetoluma/index.json"
 
       - name: Restore and compile both packages
         shell: bash
