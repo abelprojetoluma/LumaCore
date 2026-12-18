@@ -32,6 +32,9 @@ jobs:
       - name: Scaffold migration from the live model
         run: dotnet ef migrations add AddFamilyMemberships --project src/LumaCore.Data/LumaCore.Data.csproj --startup-project src/LumaCore.Data/LumaCore.Data.csproj --output-dir Migrations
 
+      - name: Validate generated migration and snapshot
+        run: dotnet test src/LumaCore.Data.Tests/LumaCore.Data.Tests.csproj -c Release --filter "FullyQualifiedName~MigrationIntegrationTests"
+
       - name: Upload generated migration and snapshot
         uses: actions/upload-artifact@v7
         with:
