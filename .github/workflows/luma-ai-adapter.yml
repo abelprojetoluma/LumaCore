@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       package_version:
-        description: "Published Luma.AI.Core NuGet version to verify"
+        description: "Published version of both Luma.AI NuGet packages to verify"
         required: true
         type: string
 
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   verify-package-access:
-    name: Authenticate and restore Luma.AI.Core
+    name: Restore and compile both Luma.AI packages independently
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -54,22 +54,41 @@ jobs:
             exit 1
           fi
 
-      - name: Create isolated package probe
+      - name: Create isolated consumer projects
         shell: bash
         run: |
-          mkdir -p "$RUNNER_TEMP/luma-ai-package-probe"
-          cd "$RUNNER_TEMP/luma-ai-package-probe"
-          dotnet new classlib --framework net10.0 --no-restore
+          mkdir -p "$RUNNER_TEMP/luma-ai-core-probe" "$RUNNER_TEMP/luma-ai-adapter-probe"
+          dotnet new classlib --framework net10.0 --no-restore \
+            --output "$RUNNER_TEMP/luma-ai-core-probe"
+          dotnet new classlib --framework net10.0 --no-restore \
+            --output "$RUNNER_TEMP/luma-ai-adapter-probe"
 
-      - name: Restore Luma.AI.Core from GitHub Packages
+      - name: Restore and compile Luma.AI.Core independently
         shell: bash
         run: |
-          cd "$RUNNER_TEMP/luma-ai-package-probe"
+          cd "$RUNNER_TEMP/luma-ai-core-probe"
           dotnet add package Luma.AI.Core \
             --version "$PACKAGE_VERSION" \
             --source github-luma-packages
           dotnet restore
           dotnet build --configuration Release --no-restore
 
-      - name: Report verified package
-        run: echo "Successfully restored and compiled Luma.AI.Core $PACKAGE_VERSION from GitHub Packages."
+      - name: Restore and compile LumaCore.LumaAIAdapter independently
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/luma-ai-adapter-probe"
+          dotnet add package LumaCore.LumaAIAdapter \
+            --version "$PACKAGE_VERSION" \
+            --source github-luma-packages
+          dotnet restore
+          dotnet build --configuration Release --no-restore
+          dotnet list package --include-transitive
+          if ! grep -q '"Luma.AI.Core/' obj/project.assets.json; then
+            echo "Adapter did not restore its Luma.AI.Core dependency transitively." >&2
+            exit 1
+          fi
+
+      - name: Report verified packages
+        run: |
+          echo "Successfully restored and compiled Luma.AI.Core $PACKAGE_VERSION independently."
+          echo "Successfully restored and compiled LumaCore.LumaAIAdapter $PACKAGE_VERSION with its Core dependency."
