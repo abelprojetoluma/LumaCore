@@ -61,16 +61,14 @@ jobs:
             --password "$GITHUB_TOKEN" \
             --store-password-in-clear-text
 
+      # Keep nuget.org enabled for transitive dependencies (for example Microsoft.Data.Sqlite).
+      # The private GitHub Packages feed is added above and is also searched for both Luma packages.
       - name: Add both Luma.AI packages
         shell: bash
         run: |
           cd "$RUNNER_TEMP/luma-ai-package-probe"
-          dotnet add package Luma.AI.Core \
-            --version "$PACKAGE_VERSION" \
-            --source "https://nuget.pkg.github.com/abelprojetoluma/index.json"
-          dotnet add package LumaCore.LumaAIAdapter \
-            --version "$PACKAGE_VERSION" \
-            --source "https://nuget.pkg.github.com/abelprojetoluma/index.json"
+          dotnet add package Luma.AI.Core --version "$PACKAGE_VERSION"
+          dotnet add package LumaCore.LumaAIAdapter --version "$PACKAGE_VERSION"
 
       - name: Restore and compile both packages
         shell: bash
