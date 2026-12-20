@@ -49,11 +49,13 @@ public sealed class LumaFamilyMemoryAuthorizationProvider : ILumaMemoryAuthoriza
         cancellationToken.ThrowIfCancellationRequested();
 
         // The caller cannot substitute another family, participant, or JWT session.
+        // Delete is deliberately excluded until the private-memory contract exposes a
+        // corresponding deletion operation; authorization must match the public surface.
         if (!SameIdentity(context, _executionContext) ||
             !string.Equals(scope.FamilyId, _executionContext.FamilyId, StringComparison.Ordinal) ||
             scope.Kind != LumaMemoryScopeKind.PrivateConversation ||
             !string.Equals(scope.PrincipalId, _executionContext.PrincipalId, StringComparison.Ordinal) ||
-            operation is not (LumaMemoryOperation.Read or LumaMemoryOperation.Append or LumaMemoryOperation.Delete) ||
+            operation is not (LumaMemoryOperation.Read or LumaMemoryOperation.Append) ||
             !_executionContext.IsValidAt(_clock.GetUtcNow()))
         {
             return false;
