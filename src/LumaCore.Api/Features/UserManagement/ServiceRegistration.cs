@@ -39,6 +39,7 @@ static class ServiceRegistration
 
 		services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
 		services.AddScoped<IUserAuthenticationService, PersistentUserAuthenticationService>();
+		services.AddScoped<IFamilyAccountProvisioningService, FamilyAccountProvisioningService>();
 		return services;
 	}
 }
