@@ -52,7 +52,7 @@ public sealed class JwtBearerClaimsIntegrationTests
         app.UseRouting();
         app.UseAuthentication();
         app.UseAuthorization();
-        app.MapGet("/claims", (ClaimsPrincipal principal) => Results.Json(new
+        app.MapGet("/claims", (ClaimsPrincipal principal) => Microsoft.AspNetCore.Http.Results.Json(new
         {
             sub = principal.FindFirst("sub")?.Value,
             jti = principal.FindFirst("jti")?.Value,
