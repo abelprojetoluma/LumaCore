@@ -1,7 +1,7 @@
 name: Luma.AI family-context adapter validation
 
-# This adapter depends on the persisted family-context contracts from
-# feature/persisted-family-context-resolver; keep PR #29 based on that contract branch.
+# The adapter references only the neutral LumaCore.FamilyContracts assembly.
+# The API host remains the issuer and persistence-backed authorization authority.
 
 on:
   pull_request:
