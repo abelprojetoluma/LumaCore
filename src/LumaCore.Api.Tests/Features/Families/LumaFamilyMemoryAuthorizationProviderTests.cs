@@ -82,16 +82,19 @@ public sealed class LumaFamilyMemoryAuthorizationProviderTests
         var now = UtcNow;
         var context = CreateContext(now.AddMinutes(10));
         var resolver = new FakeResolver { IsAuthorized = true };
-        var provider = new LumaFamilyMemoryAuthorizationProvider(context, resolver, new FixedTimeProvider(now));
-        var scope = LumaMemoryScope.PrivateConversation(provider.ExecutionContext, "server-conversation-delete");
+        var store = new FakeStore();
+        var memory = new LumaFamilyConversationMemoryFactory(store, resolver, new FixedTimeProvider(now))
+            .Create(context, "server-conversation-delete");
+        await memory.AppendAsync(new LumaMessage("user", "seed scope", now));
 
+        var provider = new LumaFamilyMemoryAuthorizationProvider(context, resolver, new FixedTimeProvider(now));
         var allowed = await provider.IsAuthorizedAsync(
             provider.ExecutionContext,
-            scope,
+            store.LastScope!,
             LumaMemoryOperation.Delete);
 
         Assert.False(allowed);
-        Assert.Equal(0, resolver.AuthorizationChecks);
+        Assert.Equal(1, resolver.AuthorizationChecks);
     }
 
     /// <summary>Ensures expired contexts are rejected before resolver or store access.</summary>
