@@ -15,6 +15,7 @@ using LumaCore.Api.Features.SecurityHeaders;
 using LumaCore.Api.Features.StreamBufferPool;
 using LumaCore.Api.Features.System;
 using LumaCore.Api.Features.UserManagement;
+using LumaCore.Api.Features.Families;
 using LumaCore.BackgroundProcessing;
 using LumaCore.Configuration;
 
@@ -87,6 +88,9 @@ public static partial class Program
 
 		// Register authentication and authorization services and configure JWT bearer.
 		builder.AddAuthFeature();
+
+		// The API host owns persisted family authorization; expose only the neutral contract.
+		builder.Services.AddScoped<LumaCore.FamilyContracts.ILumaFamilyContextResolver, LumaFamilyContextResolver>();
 
 		// Native OpenAPI document generation (.NET 10).
 		// This replaces Swashbuckle's AddSwaggerGen() with the built-in OpenAPI support.
