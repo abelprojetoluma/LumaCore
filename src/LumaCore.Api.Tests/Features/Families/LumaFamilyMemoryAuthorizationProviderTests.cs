@@ -75,6 +75,25 @@ public sealed class LumaFamilyMemoryAuthorizationProviderTests
         Assert.Equal(1, store.AddCalls);
     }
 
+    /// <summary>Ensures unsupported deletion is denied before persisted authorization or storage.</summary>
+    [Fact]
+    public async Task IsAuthorizedAsync_DeniesDeleteUntilMemoryContractExposesIt()
+    {
+        var now = UtcNow;
+        var context = CreateContext(now.AddMinutes(10));
+        var resolver = new FakeResolver { IsAuthorized = true };
+        var provider = new LumaFamilyMemoryAuthorizationProvider(context, resolver, new FixedTimeProvider(now));
+        var scope = LumaMemoryScope.PrivateConversation(provider.ExecutionContext, "server-conversation-delete");
+
+        var allowed = await provider.IsAuthorizedAsync(
+            provider.ExecutionContext,
+            scope,
+            LumaMemoryOperation.Delete);
+
+        Assert.False(allowed);
+        Assert.Equal(0, resolver.AuthorizationChecks);
+    }
+
     /// <summary>Ensures expired contexts are rejected before resolver or store access.</summary>
     [Fact]
     public async Task AppendAsync_DeniesExpiredContextBeforeCallingResolverOrStore()
