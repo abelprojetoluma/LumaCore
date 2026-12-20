@@ -18,7 +18,7 @@ namespace LumaCore.Api.Features.Families;
 /// Resolves JWT subject identifiers to persisted users and active family memberships.
 /// Usernames and caller-supplied family identifiers are never treated as authorization proof.
 /// </summary>
-sealed class LumaFamilyContextResolver : ILumaFamilyContextResolver
+sealed class LumaFamilyContextResolver : LumaCore.FamilyContracts.ILumaFamilyContextResolver
 {
 	private readonly LumaCoreDbContext mDbContext;
 	private readonly ITokenRevocationService mTokenRevocation;
@@ -34,7 +34,7 @@ sealed class LumaFamilyContextResolver : ILumaFamilyContextResolver
 		mTimeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
 	}
 
-	public async Task<LumaFamilyContext?> ResolveAsync(
+	public async Task<LumaCore.FamilyContracts.LumaFamilyContext?> ResolveAsync(
 		ClaimsPrincipal principal,
 		Guid selectedFamilyPublicId,
 		CancellationToken cancellationToken = default)
@@ -84,11 +84,11 @@ sealed class LumaFamilyContextResolver : ILumaFamilyContextResolver
 		if (participantPublicId == Guid.Empty)
 			return null;
 
-		return new LumaFamilyContext(selectedFamilyPublicId, participantPublicId, userIdValue, tokenId, expiresAtUtc);
+		return new LumaCore.FamilyContracts.LumaFamilyContext(selectedFamilyPublicId, participantPublicId, userIdValue, tokenId, expiresAtUtc);
 	}
 
 	public async Task<bool> IsStillAuthorizedAsync(
-		LumaFamilyContext context,
+		LumaCore.FamilyContracts.LumaFamilyContext context,
 		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(context);
