@@ -79,6 +79,9 @@ static class ServiceRegistration
 			.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 			.AddJwtBearer(options =>
 			{
+				// Preserve JWT registered claim names (sub, jti, exp) for trusted host resolvers.
+				// Without this, inbound mapping may rename `sub` to ClaimTypes.NameIdentifier.
+				options.MapInboundClaims = false;
 				options.Events = new JwtBearerEvents
 				{
 					// Extract the JWT from an HttpOnly cookie when no Authorization header is present.
