@@ -9,7 +9,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../LumaCore.Api/LumaCore.Api.csproj" />
+    <ProjectReference Include="../LumaCore.FamilyContracts/LumaCore.FamilyContracts.csproj" />
     <PackageReference Include="Luma.AI.Core" />
   </ItemGroup>
 </Project>
