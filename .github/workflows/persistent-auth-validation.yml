@@ -6,7 +6,7 @@ on:
     branches:
       - workstream/04-persistent-authentication
       - integration/auth-family-invitations-crypto
-      - integration/luma-ai-family-context-bridge-2026-12-16
+      - feature/persisted-family-context-resolver
     paths:
       - 'src/LumaCore.Api/Features/UserManagement/**'
       - 'src/LumaCore.Api/Features/Families/**'
@@ -31,6 +31,12 @@ on:
       - 'src/LumaCore.Api/Features/Families/**'
       - 'src/LumaCore.Api/Features/Auth/EndpointMapping.cs'
       - 'src/LumaCore.Api.Tests/**'
+      - 'src/LumaCore.LumaAIAdapter/**'
+      - 'src/LumaCore.FamilyContracts/**'
+      - 'src/LumaCore.Api/LumaCore.Api.csproj'
+      - 'src/Directory.Packages.props'
+      - 'LumaCore.sln'
+      - '.github/workflows/persistent-auth-validation.yml'
       - 'src/LumaCore.Data.Tests/**'
       - 'src/LumaCore.Core/Cryptography/**'
       - 'src/LumaCore.Core.Tests/**'
