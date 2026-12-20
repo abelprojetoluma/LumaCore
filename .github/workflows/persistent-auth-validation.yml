@@ -6,12 +6,16 @@ on:
     branches:
       - workstream/04-persistent-authentication
       - integration/auth-family-invitations-crypto
+      - integration/luma-ai-family-context-bridge-2026-12-16
     paths:
       - 'src/LumaCore.Api/Features/UserManagement/**'
       - 'src/LumaCore.Api/Features/Families/**'
       - 'src/LumaCore.Api/Features/Auth/EndpointMapping.cs'
       - 'src/LumaCore.Api.Tests/**'
       - 'src/LumaCore.LumaAIAdapter/**'
+      - 'src/LumaCore.FamilyContracts/**'
+      - 'src/LumaCore.Api/LumaCore.Api.csproj'
+      - 'LumaCore.sln'
       - 'src/Directory.Packages.props'
       - 'src/LumaCore.Data.Tests/**'
       - 'src/LumaCore.Core/Cryptography/**'
@@ -21,6 +25,7 @@ on:
     branches:
       - workstream/04-persistent-authentication
       - integration/auth-family-invitations-crypto
+      - integration/luma-ai-family-context-bridge-2026-12-16
     paths:
       - 'src/LumaCore.Api/Features/UserManagement/**'
       - 'src/LumaCore.Api/Features/Families/**'
