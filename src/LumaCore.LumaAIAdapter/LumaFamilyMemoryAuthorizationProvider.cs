@@ -4,7 +4,7 @@ using Luma.AI.Core.Context;
 using Luma.AI.Core.Contracts;
 using Luma.AI.Core.Memory;
 using Luma.AI.Core.Models;
-using LumaCore.Api.Features.Families;
+using LumaCore.FamilyContracts;
 
 namespace LumaCore.LumaAIAdapter;
 
