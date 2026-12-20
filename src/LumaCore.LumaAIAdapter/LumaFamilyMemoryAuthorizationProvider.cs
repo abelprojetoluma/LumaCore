@@ -4,6 +4,7 @@ using Luma.AI.Core.Context;
 using Luma.AI.Core.Contracts;
 using Luma.AI.Core.Memory;
 using Luma.AI.Core.Models;
+// Contract-only dependency: this adapter does not reference the HTTP/API host.
 using LumaCore.FamilyContracts;
 
 namespace LumaCore.LumaAIAdapter;
