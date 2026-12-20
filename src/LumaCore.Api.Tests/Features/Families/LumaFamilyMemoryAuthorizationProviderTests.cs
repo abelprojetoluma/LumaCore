@@ -52,6 +52,26 @@ public sealed class LumaFamilyMemoryAuthorizationProviderTests
     }
 
     [Fact]
+    public async Task ReadAsync_RechecksMembershipAfterEarlierAuthorizedAppend()
+    {
+        var now = UtcNow;
+        var context = CreateContext(now.AddMinutes(10));
+        var resolver = new FakeResolver { IsAuthorized = true };
+        var store = new FakeStore();
+        var memory = new LumaFamilyConversationMemoryFactory(store, resolver, new FixedTimeProvider(now))
+            .Create(context, "server-conversation-revocation");
+
+        await memory.AppendAsync(new LumaMessage("user", "before revocation", now));
+        resolver.IsAuthorized = false;
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => memory.ReadAsync());
+
+        Assert.Equal(2, resolver.AuthorizationChecks);
+        Assert.Equal(0, store.GetCalls);
+        Assert.Equal(1, store.AddCalls);
+    }
+
+    [Fact]
     public async Task AppendAsync_DeniesExpiredContextBeforeCallingResolverOrStore()
     {
         var clock = new AdjustableTimeProvider(UtcNow);
@@ -92,7 +112,7 @@ public sealed class LumaFamilyMemoryAuthorizationProviderTests
 
     private sealed class FakeResolver : ILumaFamilyContextResolver
     {
-        public bool IsAuthorized { get; init; }
+        public bool IsAuthorized { get; set; }
         public int AuthorizationChecks { get; private set; }
 
         public Task<LumaFamilyContext?> ResolveAsync(
