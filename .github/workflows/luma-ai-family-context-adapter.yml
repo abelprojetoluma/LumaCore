@@ -52,5 +52,5 @@ jobs:
         run: dotnet build src/LumaCore.LumaAIAdapter/LumaCore.LumaAIAdapter.csproj --no-restore --configuration Release
       - name: Restore adapter authorization tests
         run: dotnet restore src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj
-      - name: Run adapter authorization tests
-        run: dotnet test src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj --no-restore --configuration Release --filter FullyQualifiedName~LumaFamilyMemoryAuthorizationProviderTests
+      - name: Run adapter authorization and family command policy tests
+        run: dotnet test src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj --no-restore --configuration Release --filter "FullyQualifiedName~LumaFamilyMemoryAuthorizationProviderTests|FullyQualifiedName~LumaUniverseFamilyCommandPolicyTests"
