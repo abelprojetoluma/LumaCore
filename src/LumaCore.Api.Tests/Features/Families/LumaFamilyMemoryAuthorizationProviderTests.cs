@@ -6,6 +6,7 @@ using System.Security.Claims;
 using Luma.AI.Core.Contracts;
 using Luma.AI.Core.Models;
 using LumaCore.Api.Features.Families;
+using LumaCore.FamilyContracts;
 using LumaCore.LumaAIAdapter;
 using Xunit;
 
