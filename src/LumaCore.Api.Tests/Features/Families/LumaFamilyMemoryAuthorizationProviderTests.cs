@@ -11,10 +11,12 @@ using Xunit;
 
 namespace LumaCore.Api.Tests.Features.Families;
 
+/// <summary>Validates family-scoped authorization for Luma.AI conversation memory.</summary>
 public sealed class LumaFamilyMemoryAuthorizationProviderTests
 {
     private static DateTimeOffset UtcNow => DateTimeOffset.UtcNow;
 
+    /// <summary>Ensures memory is bound to the host-resolved family and participant.</summary>
     [Fact]
     public async Task Factory_BindsMemoryToHostResolvedFamilyAndParticipant()
     {
@@ -35,6 +37,7 @@ public sealed class LumaFamilyMemoryAuthorizationProviderTests
         Assert.Equal(LumaMemoryScopeKind.PrivateConversation, store.LastScope.Kind);
     }
 
+    /// <summary>Ensures persisted membership revocation denies subsequent reads.</summary>
     [Fact]
     public async Task ReadAsync_DeniesAccessAfterPersistedMembershipIsRevoked()
     {
@@ -51,6 +54,7 @@ public sealed class LumaFamilyMemoryAuthorizationProviderTests
         Assert.Equal(0, store.GetCalls);
     }
 
+    /// <summary>Ensures membership is rechecked when authorization changes between operations.</summary>
     [Fact]
     public async Task ReadAsync_RechecksMembershipAfterEarlierAuthorizedAppend()
     {
@@ -71,6 +75,7 @@ public sealed class LumaFamilyMemoryAuthorizationProviderTests
         Assert.Equal(1, store.AddCalls);
     }
 
+    /// <summary>Ensures expired contexts are rejected before resolver or store access.</summary>
     [Fact]
     public async Task AppendAsync_DeniesExpiredContextBeforeCallingResolverOrStore()
     {
@@ -90,6 +95,7 @@ public sealed class LumaFamilyMemoryAuthorizationProviderTests
         Assert.Equal(0, store.AddCalls);
     }
 
+    /// <summary>Rejects conversation identifiers that are empty or not normalized.</summary>
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
