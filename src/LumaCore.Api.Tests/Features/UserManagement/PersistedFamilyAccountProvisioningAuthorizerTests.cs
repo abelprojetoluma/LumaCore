@@ -86,7 +86,7 @@ public sealed class PersistedFamilyAccountProvisioningAuthorizerTests
 	}
 
 	[Fact]
-	public async Task CanInviteMemberAsync_RejectsMalformedSubjectAndDifferentFamily()
+	public async Task CanInviteMemberAsync_RejectsMalformedSubjectAnonymousAndCrossFamilyAccess()
 	{
 		await using var connection = new SqliteConnection("Data Source=:memory:");
 		await connection.OpenAsync();
@@ -96,13 +96,58 @@ public sealed class PersistedFamilyAccountProvisioningAuthorizerTests
 		await using var db = new LumaCoreDbContext(options);
 		await db.Database.EnsureCreatedAsync();
 
+		var family = new FamilyEntity
+		{
+			PublicId = Guid.NewGuid(),
+			Name = "Caller family",
+			CreatedAtUtc = DateTime.UtcNow
+		};
+		var otherFamily = new FamilyEntity
+		{
+			PublicId = Guid.NewGuid(),
+			Name = "Other family",
+			CreatedAtUtc = DateTime.UtcNow
+		};
+		var participant = new ParticipantEntity
+		{
+			PublicId = Guid.NewGuid(),
+			DisplayName = "Persisted owner",
+			CreatedAtUtc = DateTime.UtcNow
+		};
+		db.Families.AddRange(family, otherFamily);
+		db.Participants.Add(participant);
+		await db.SaveChangesAsync();
+
+		var user = new UserEntity
+		{
+			Participant = participant,
+			Username = "PersistedOwner",
+			UsernameNormalized = "PERSISTEDOWNER",
+			PasswordHash = "not-used-by-this-test",
+			CreatedAtUtc = DateTime.UtcNow
+		};
+		db.Users.Add(user);
+		await db.SaveChangesAsync();
+		db.FamilyMemberships.Add(new FamilyMembershipEntity
+		{
+			Family = family,
+			User = user,
+			Role = FamilyMembershipRole.Owner,
+			Status = FamilyMembershipStatus.Active
+		});
+		await db.SaveChangesAsync();
+
 		var authorizer = new PersistedFamilyAccountProvisioningAuthorizer(db);
+		var validCaller = new ClaimsPrincipal(new ClaimsIdentity(
+			[new Claim("sub", user.Id.Value.ToString(CultureInfo.InvariantCulture))], "test"));
 		var malformed = new ClaimsPrincipal(new ClaimsIdentity(
 			[new Claim("sub", "not-a-database-user-id")], "test"));
 		var anonymous = new ClaimsPrincipal(new ClaimsIdentity());
 
-		Assert.False(await authorizer.CanInviteMemberAsync(malformed, Guid.NewGuid()));
-		Assert.False(await authorizer.CanInviteMemberAsync(anonymous, Guid.NewGuid()));
-		Assert.False(await authorizer.CanInviteMemberAsync(malformed, Guid.Empty));
+		Assert.True(await authorizer.CanInviteMemberAsync(validCaller, family.PublicId));
+		Assert.False(await authorizer.CanInviteMemberAsync(validCaller, otherFamily.PublicId));
+		Assert.False(await authorizer.CanInviteMemberAsync(malformed, family.PublicId));
+		Assert.False(await authorizer.CanInviteMemberAsync(anonymous, family.PublicId));
+		Assert.False(await authorizer.CanInviteMemberAsync(validCaller, Guid.Empty));
 	}
 }
