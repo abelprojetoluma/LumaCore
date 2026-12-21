@@ -93,6 +93,8 @@ jobs:
             git commit -m "data: scaffold Universe family authorization migration"
             git push origin "HEAD:${{ github.head_ref }}"
           fi
+      # Migration history assertions live in DatabaseInitializerTests.Helpers.cs;
+      # keep AllMigrationIds synchronized whenever a new migration is scaffolded.
       - name: Run data layer tests
         shell: bash
         run: |
