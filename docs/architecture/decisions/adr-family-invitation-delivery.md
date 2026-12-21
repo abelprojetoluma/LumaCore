@@ -1,7 +1,7 @@
 # ADR: Private delivery for family invitations
 
 - Status: Proposed for implementation
-- Date: 2026-12-21
+- Date: 2026-12-20
 - Scope: PR #19, family invitation lifecycle
 
 ## Context
