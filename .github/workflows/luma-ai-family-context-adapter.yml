@@ -16,8 +16,6 @@ on:
       - 'src/LumaCore.Api/Features/Families/**'
       - 'src/LumaCore.Api/Features/Auth/**'
       - 'src/LumaCore.Api.Tests/Features/Auth/**'
-      - 'src/LumaCore.Api/Features/Auth/**'
-      - 'src/LumaCore.Api.Tests/Features/Auth/**'
       - 'src/Directory.Packages.props'
       - '.github/workflows/luma-ai-family-context-adapter.yml'
   pull_request:
