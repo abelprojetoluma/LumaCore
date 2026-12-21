@@ -11,6 +11,7 @@ Implemented in the current branch:
 - Invitation issuance, resend invalidation, explicit revocation, bounded expiry (24-hour default; maximum seven days), and single-use acceptance.
 - Acceptance conditionally consumes the token, activates the matching invited membership, records `JoinedAtUtc`, and replaces the placeholder password hash in a transaction.
 - `PersistedFamilyAccountProvisioningAuthorizer` is registered in `AddUserManagementFeatureCore`. It reads the immutable numeric database UserId from JWT `sub` (or mapped `NameIdentifier`) and checks persisted family membership, active status, and Owner/Adult role.
+- `FamilyInvitationService` now parses the issuer subject as a positive numeric persisted user ID and stores it in canonical invariant format. The focused lifecycle test asserts the stored audit value is `1`.
 - `PersistentUserAuthenticationService` returns the database `UserEntity.Id` as the authenticated subject; `JwtTokenFactory` writes the supplied subject to the JWT `sub` claim.
 - Focused SQLite tests cover invitation lifecycle and persisted authorization rules.
 
@@ -21,7 +22,6 @@ The current passing workflows prove the build and the test suites they execute. 
 ## Remaining gates before leaving Draft
 
 1. **End-to-end identity and authorization:** test database-backed login -> JWT `sub` -> bearer-token validation -> persisted family authorization -> invitation operation, using the production DI registrations and a persisted Owner/Adult membership.
-2. **Issuer identity/audit contract:** `FamilyInvitationEntity.IssuedBySubject` stores the raw authenticated subject string. Confirm and test whether the audit contract requires a typed database UserId instead.
 3. **Delivery boundary:** add a private delivery abstraction and durable outbox. Persist before dispatch; retries must reuse the same live invitation rather than minting another token. Never persist or log the raw token or full invitation URL.
 4. **Abuse controls:** add host-boundary rate limits for issue, resend, revoke, and accept; keep invalid/expired/revoked/unknown responses generic.
 5. **Concurrency and rollback:** add parallel acceptance and issue/resend/revoke tests. Prove exactly one acceptance succeeds and that token consumption, membership activation, and password update roll back together on failure.
