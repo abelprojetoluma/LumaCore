@@ -64,8 +64,8 @@ static class EndpointMapping
 	///     </list>
 	///     <para>
 	///     The <c>/auth/login</c> endpoint delegates credential validation to <see cref="IUserAuthenticationService"/>.
-	///     The current default implementation uses a single built-in bootstrap account; this will be replaced by a
-	///     database-backed user store once persistent user management is available.
+	///     Production registration uses database-backed persistent authentication. Test harnesses may
+	///     substitute an isolated in-memory service.
 	///     </para>
 	///     <para>
 	///     This feature is designed to be mounted on a route group (typically <c>/api/v{version}</c>) and maps its
@@ -211,9 +211,8 @@ static class EndpointMapping
 			.WithSummary("Authenticates user credentials and issues a JWT access token.")
 			.WithDescription(
 				"Validates the supplied credentials against the user authentication service " +
-				"and, on success, returns a short-lived JWT access token. The current default " +
-				"implementation uses a built-in bootstrap account; this will be replaced by a " +
-				"database-backed authentication flow once persistent user management is available.")
+				"and, on success, returns a short-lived JWT access token using the registered " +
+				"authentication service. Production registration uses persistent database-backed credentials.")
 			.WithName("Login")
 			.WithMetadata(
 				new SetCookieHeaderMetadata(
