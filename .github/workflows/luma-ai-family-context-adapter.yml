@@ -25,6 +25,8 @@ on:
       - 'NuGet.Config'
       - 'global.json'
       - 'src/LumaCore.LumaAIAdapter/**'
+      - 'src/LumaCore.Data/**'
+      - 'src/LumaCore.Data.Tests/**'
       - 'src/LumaCore.Api.Tests/Features/Families/**'
       - 'src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj'
       - 'src/LumaCore.Api/Features/Families/**'
@@ -35,7 +37,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   packages: read
 
 concurrency:
@@ -53,6 +55,8 @@ jobs:
     steps:
       - name: Checkout LumaCore
         uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
       - name: Set up .NET 10
         uses: actions/setup-dotnet@v5
         with:
@@ -61,8 +65,24 @@ jobs:
         run: dotnet restore src/LumaCore.LumaAIAdapter/LumaCore.LumaAIAdapter.csproj
       - name: Build data layer
         run: dotnet build src/LumaCore.Data/LumaCore.Data.csproj --configuration Release
+      - name: Scaffold Universe family authorization migration
+        run: |
+          dotnet tool install dotnet-ef --version 10.0.16 --tool-path ./.tools
+          ./.tools/dotnet-ef migrations add AddUniverseFamilyBindingsAndCommandApprovals --project src/LumaCore.Data/LumaCore.Data.csproj --startup-project src/LumaCore.Data/LumaCore.Data.csproj --output-dir Migrations
+      - name: Commit generated migration and model snapshot
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          if git diff --quiet -- src/LumaCore.Data/Migrations; then
+            echo "EF migration and model snapshot are already current."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add src/LumaCore.Data/Migrations
+            git commit -m "data: scaffold Universe family authorization migration"
+            git push origin "HEAD:${{ github.head_ref }}"
+          fi
       - name: Run data layer tests
-        run: dotnet test src/LumaCore.Data.Tests/LumaCore.Data.Tests.csproj --configuration Release
+        run: dotnet test src/LumaCore.Data.Tests/LumaCore.Data.Tests.csproj --configuration Release --logger "console;verbosity=detailed"
       - name: Build adapter
         run: dotnet build src/LumaCore.LumaAIAdapter/LumaCore.LumaAIAdapter.csproj --no-restore --configuration Release
       - name: Restore adapter authorization tests
