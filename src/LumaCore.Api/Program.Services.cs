@@ -17,6 +17,9 @@ using LumaCore.Api.Features.System;
 using LumaCore.Api.Features.UserManagement;
 using LumaCore.Api.Features.Families;
 using LumaCore.BackgroundProcessing;
+using Luma.AI.Core.Contracts;
+using Luma.AI.Core.Memory;
+
 using LumaCore.Configuration;
 
 namespace LumaCore.Api;
@@ -91,6 +94,14 @@ public static partial class Program
 
 		// The API host owns persisted family authorization; expose only the neutral contract.
 		builder.Services.AddScoped<LumaCore.FamilyContracts.ILumaFamilyContextResolver, LumaFamilyContextResolver>();
+
+		// Register the durable Universe store as a process-wide, thread-safe SQLite service.
+		// World/family authorization is deliberately NOT handled by this singleton: it remains
+		// request-scoped and must be resolved from the authenticated family context.
+		string universeDatabasePath = builder.Configuration["Universe:DatabasePath"]
+			?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "universe.db");
+		builder.Services.AddSingleton<IUniverseWorldStore>(
+			_ => new SqliteUniverseWorldStore(universeDatabasePath));
 
 		// Native OpenAPI document generation (.NET 10).
 		// This replaces Swashbuckle's AddSwaggerGen() with the built-in OpenAPI support.
