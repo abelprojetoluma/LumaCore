@@ -11,6 +11,8 @@ on:
       - 'NuGet.Config'
       - 'global.json'
       - 'src/LumaCore.LumaAIAdapter/**'
+      - 'src/LumaCore.Data/**'
+      - 'src/LumaCore.Data.Tests/**'
       - 'src/LumaCore.Api.Tests/Features/Families/**'
       - 'src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj'
       - 'src/LumaCore.Api/Features/Families/**'
@@ -57,6 +59,10 @@ jobs:
           dotnet-version: '10.0.x'
       - name: Restore adapter
         run: dotnet restore src/LumaCore.LumaAIAdapter/LumaCore.LumaAIAdapter.csproj
+      - name: Build data layer
+        run: dotnet build src/LumaCore.Data/LumaCore.Data.csproj --configuration Release
+      - name: Run data layer tests
+        run: dotnet test src/LumaCore.Data.Tests/LumaCore.Data.Tests.csproj --configuration Release
       - name: Build adapter
         run: dotnet build src/LumaCore.LumaAIAdapter/LumaCore.LumaAIAdapter.csproj --no-restore --configuration Release
       - name: Restore adapter authorization tests
