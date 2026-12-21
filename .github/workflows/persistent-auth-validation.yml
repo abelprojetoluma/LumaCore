@@ -6,6 +6,7 @@ on:
     branches:
       - workstream/04-persistent-authentication
       - integration/auth-family-invitations-crypto
+      - feature/controlled-account-provisioning
     paths:
       - 'src/LumaCore.Api/Features/UserManagement/**'
       - 'src/LumaCore.Api/Features/Families/**'
@@ -19,6 +20,7 @@ on:
     branches:
       - workstream/04-persistent-authentication
       - integration/auth-family-invitations-crypto
+      - feature/invitation-acceptance-lifecycle-contract
     paths:
       - 'src/LumaCore.Api/Features/UserManagement/**'
       - 'src/LumaCore.Api/Features/Families/**'
