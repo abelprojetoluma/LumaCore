@@ -85,7 +85,7 @@ sealed class PersistentUserAuthenticationService : IUserAuthenticationService
 			.ToArray();
 
 		return new AuthenticatedUser(
-			user.Id.Value.ToString(System.Globalization.CultureInfo.InvariantCulture),
+			user.Id.Value.ToString(global::System.Globalization.CultureInfo.InvariantCulture),
 			user.Username,
 			roles);
 	}
