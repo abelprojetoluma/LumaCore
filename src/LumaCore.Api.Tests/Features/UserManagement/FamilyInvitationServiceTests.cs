@@ -36,6 +36,7 @@ public sealed class FamilyInvitationServiceTests
 		Assert.Equal(43, issued.Token!.Length);
 		FamilyInvitationEntity stored = await fixture.Db.FamilyInvitations.SingleAsync();
 		Assert.Equal(64, stored.TokenDigest.Length);
+		Assert.Equal("1", stored.IssuedBySubject);
 		Assert.NotEqual(issued.Token, stored.TokenDigest);
 		Assert.Equal(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
 			Convert.FromBase64String(issued.Token.Replace('-', '+').Replace('_', '/') + "="))),
@@ -182,7 +183,7 @@ public sealed class FamilyInvitationServiceTests
 
 	private static ClaimsPrincipal AuthenticatedHost() =>
 		new(new ClaimsIdentity(
-			[new Claim("sub", "persisted-host-user")],
+			[new Claim("sub", "1")],
 			"test"));
 
 	private sealed class AllowInvitationAuthorizer(bool allow) : IFamilyAccountProvisioningAuthorizer
