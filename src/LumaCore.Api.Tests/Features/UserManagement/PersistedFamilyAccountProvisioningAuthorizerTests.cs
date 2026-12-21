@@ -210,7 +210,7 @@ public sealed class PersistedFamilyAccountProvisioningAuthorizerTests
 		var tokenFactory = new LumaCore.Api.Features.Auth.JwtTokenFactory(
 			jwtOptions,
 			new Microsoft.Extensions.Time.Testing.FakeTimeProvider(DateTimeOffset.UtcNow));
-		string token = tokenFactory.CreateToken(user.Id.ToString(), []);
+		string token = tokenFactory.CreateToken(user.Id.Value.ToString(CultureInfo.InvariantCulture), []);
 
 		var handler = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler();
 		var principal = handler.ValidateToken(
