@@ -150,4 +150,87 @@ public sealed class PersistedFamilyAccountProvisioningAuthorizerTests
 		Assert.False(await authorizer.CanInviteMemberAsync(anonymous, family.PublicId));
 		Assert.False(await authorizer.CanInviteMemberAsync(validCaller, Guid.Empty));
 	}
+
+	[Fact]
+	public async Task CanInviteMemberAsync_AcceptsPersistedUserIdAfterSignedJwtValidation()
+	{
+		await using var connection = new SqliteConnection("Data Source=:memory:");
+		await connection.OpenAsync();
+		var options = new DbContextOptionsBuilder<LumaCoreDbContext>()
+			.UseSqlite(connection)
+			.Options;
+		await using var db = new LumaCoreDbContext(options);
+		await db.Database.EnsureCreatedAsync();
+
+		var family = new FamilyEntity
+		{
+			PublicId = Guid.NewGuid(),
+			Name = "JWT authorization family",
+			CreatedAtUtc = DateTime.UtcNow
+		};
+		var participant = new ParticipantEntity
+		{
+			PublicId = Guid.NewGuid(),
+			DisplayName = "JWT owner",
+			CreatedAtUtc = DateTime.UtcNow
+		};
+		db.Families.Add(family);
+		db.Participants.Add(participant);
+		await db.SaveChangesAsync();
+
+		var user = new UserEntity
+		{
+			Participant = participant,
+			Username = "JwtOwner",
+			UsernameNormalized = "JWTOWNER",
+			PasswordHash = "not-used-by-this-test",
+			CreatedAtUtc = DateTime.UtcNow
+		};
+		db.Users.Add(user);
+		await db.SaveChangesAsync();
+		db.FamilyMemberships.Add(new FamilyMembershipEntity
+		{
+			Family = family,
+			User = user,
+			Role = FamilyMembershipRole.Owner,
+			Status = FamilyMembershipStatus.Active
+		});
+		await db.SaveChangesAsync();
+
+		const string issuer = "LumaCore.Tests";
+		const string audience = "LumaCore.Api.Tests";
+		const string signingKey = "LumaCore-Integration-Test-Signing-Key-32!";
+		var jwtOptions = Microsoft.Extensions.Options.Options.Create(new LumaCore.Api.Features.Auth.JwtOptions
+		{
+			Issuer = issuer,
+			Audience = audience,
+			SigningKey = signingKey,
+			AccessTokenLifetimeMinutes = 10
+		});
+		var tokenFactory = new LumaCore.Api.Features.Auth.JwtTokenFactory(
+			jwtOptions,
+			new Microsoft.Extensions.Time.Testing.FakeTimeProvider(DateTimeOffset.UtcNow));
+		string token = tokenFactory.CreateToken(user.Id.ToString(), []);
+
+		var handler = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler();
+		var principal = handler.ValidateToken(
+			token,
+			new Microsoft.IdentityModel.Tokens.TokenValidationParameters
+			{
+				ValidateIssuer = true,
+				ValidIssuer = issuer,
+				ValidateAudience = true,
+				ValidAudience = audience,
+				ValidateIssuerSigningKey = true,
+				IssuerSigningKey = new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(
+					System.Text.Encoding.UTF8.GetBytes(signingKey)),
+				ValidateLifetime = false
+			},
+			out _);
+
+		var authorizer = new PersistedFamilyAccountProvisioningAuthorizer(db);
+		Assert.True(await authorizer.CanInviteMemberAsync(principal, family.PublicId));
+		Assert.False(await authorizer.CanInviteMemberAsync(principal, Guid.NewGuid()));
+	}
+
 }
