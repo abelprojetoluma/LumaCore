@@ -62,7 +62,7 @@ public sealed partial class LumaCoreDbContext : DbContext
 	public DbSet<FamilyInvitationEntity> FamilyInvitations { get; set; } = null!;
 
 	/// <summary>Gets family membership records.</summary>
-	public DbSet<FamilyMembershipEntity> FamilyMemberships { get; set; } = null!;
+	public DbSet<FamilyMembershipEntity> FamilyMemberships { get; set; } = null!;\n\n\t/// <summary>Gets explicit family-to-Universe-world bindings.</summary>\n\tpublic DbSet<FamilyWorldBindingEntity> FamilyWorldBindings { get; set; } = null!;\n\n\t/// <summary>Gets durable, single-use Universe command approvals.</summary>\n\tpublic DbSet<UniverseCommandApprovalEntity> UniverseCommandApprovals { get; set; } = null!;
 
 	/// <summary>
 	/// Gets or sets the <see cref="DbSet{TEntity}"/> for message generation metadata.
@@ -270,7 +270,7 @@ public sealed partial class LumaCoreDbContext : DbContext
 		ConfigureConversationParticipant(modelBuilder);
 		ConfigureFamily(modelBuilder);
 		ConfigureFamilyInvitation(modelBuilder);
-		ConfigureFamilyMembership(modelBuilder);
+		ConfigureFamilyMembership(modelBuilder);\n\t\tConfigureFamilyWorldBinding(modelBuilder);
 		ConfigureMessage(modelBuilder);
 		ConfigureMessageGenerationMetadata(modelBuilder);
 		ConfigureModelEndpoint(modelBuilder);
@@ -284,7 +284,7 @@ public sealed partial class LumaCoreDbContext : DbContext
 		ConfigureRole(modelBuilder);
 		ConfigureSeedHistory(modelBuilder);
 		ConfigureSystemPrompt(modelBuilder);
-		ConfigureUser(modelBuilder, Database.ProviderName);
+		ConfigureUniverseCommandApproval(modelBuilder);\n\t\tConfigureUser(modelBuilder, Database.ProviderName);
 		ConfigureUserPreferences(modelBuilder);
 		ConfigureUserRole(modelBuilder);
 	}
