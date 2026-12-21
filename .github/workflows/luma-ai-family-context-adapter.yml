@@ -82,7 +82,15 @@ jobs:
             git push origin "HEAD:${{ github.head_ref }}"
           fi
       - name: Run data layer tests
-        run: dotnet test src/LumaCore.Data.Tests/LumaCore.Data.Tests.csproj --configuration Release --logger "console;verbosity=detailed"
+        shell: bash
+        run: |
+          set +e
+          dotnet test src/LumaCore.Data.Tests/LumaCore.Data.Tests.csproj --configuration Release --logger "console;verbosity=detailed"
+          test_exit=$?
+          echo "::group::Data test result files"
+          find artifacts/bin/LumaCore.Data.Tests/release/TestResults -maxdepth 2 -type f -print -exec cat {} \; 2>/dev/null || true
+          echo "::endgroup::"
+          exit $test_exit
       - name: Build adapter
         run: dotnet build src/LumaCore.LumaAIAdapter/LumaCore.LumaAIAdapter.csproj --no-restore --configuration Release
       - name: Restore adapter authorization tests
