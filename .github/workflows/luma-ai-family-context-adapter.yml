@@ -4,6 +4,18 @@ name: Luma.AI family-context adapter validation
 # The API host remains the issuer and persistence-backed authorization authority.
 
 on:
+  push:
+    branches:
+      - integration/luma-ai-family-context-bridge-2026-12-16
+    paths:
+      - 'src/LumaCore.LumaAIAdapter/**'
+      - 'src/LumaCore.Api.Tests/Features/Families/**'
+      - 'src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj'
+      - 'src/LumaCore.Api/Features/Families/**'
+      - 'src/LumaCore.Api/Features/Auth/**'
+      - 'src/LumaCore.Api.Tests/Features/Auth/**'
+      - 'src/Directory.Packages.props'
+      - '.github/workflows/luma-ai-family-context-adapter.yml'
   pull_request:
     paths:
       - 'src/LumaCore.LumaAIAdapter/**'
