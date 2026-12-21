@@ -10,6 +10,8 @@ on:
       - feature/controlled-account-provisioning
       - feature/invitation-acceptance-lifecycle-contract
     paths:
+      - 'NuGet.Config'
+      - 'global.json'
       - 'src/LumaCore.Api/Features/UserManagement/**'
       - 'src/LumaCore.Api/Features/Families/**'
       - 'src/LumaCore.Api/Features/Auth/EndpointMapping.cs'
@@ -30,6 +32,8 @@ on:
       - integration/luma-ai-family-context-bridge-2026-12-16
       - feature/invitation-acceptance-lifecycle-contract
     paths:
+      - 'NuGet.Config'
+      - 'global.json'
       - 'src/LumaCore.Api/Features/UserManagement/**'
       - 'src/LumaCore.Api/Features/Families/**'
       - 'src/LumaCore.Api/Features/Auth/EndpointMapping.cs'
@@ -43,14 +47,12 @@ on:
       - 'src/LumaCore.Data.Tests/**'
       - 'src/LumaCore.Core/Cryptography/**'
       - 'src/LumaCore.Core.Tests/**'
-      - '.github/workflows/persistent-auth-validation.yml'
 
 permissions:
   contents: read
   packages: read
 
 concurrency:
-  # Keep validation runs for separate stacked PRs independent.
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
