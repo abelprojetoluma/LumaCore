@@ -62,6 +62,7 @@
 
 	<ItemGroup>
 		<!-- ASP.NET Core Packages -->
+		<PackageReference Include="LumaCore.LumaAIAdapter" />
 		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
 		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
 
