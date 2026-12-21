@@ -90,10 +90,8 @@ static class EndpointMapping
 		//
 		//   - POST /api/v1/auth/login
 		//     Issues a short-lived JWT access token after validating credentials
-		//     against the registered IUserAuthenticationService. The current
-		//     default implementation uses a built-in bootstrap account; this
-		//     will be replaced by a database-backed user store once persistent
-		//     user management is available.
+		//     against the registered IUserAuthenticationService. Production registration uses the database-backed persistent user store.
+		//     Test harnesses may substitute an isolated in-memory service.
 		//     When cookie transport is enabled, an HttpOnly cookie is set in
 		//     addition to returning the token in the JSON response body.
 		//
@@ -117,14 +115,13 @@ static class EndpointMapping
 		//
 		// The /auth feature currently does NOT provide:
 		//
-		//   - real user accounts or registration flows
-		//   - password hashing or persistent credential storage
+		//   - public self-service registration or public family-invitation endpoints
 		//   - refresh tokens or long-lived sessions
-		//   - multi-tenant or fine-grained permission modelling
 		//   - integration with external identity providers (OIDC/OAuth2)
 		//
-		// These capabilities are expected to be added once LumaCore introduces
-		// persistent storage and a dedicated user-/identity-management subsystem.
+		// Persistent credentials and database-backed authentication are registered
+		// in production. Family provisioning remains behind internal service contracts
+		// until delivery, abuse controls, and end-to-end authorization gates pass.
 		// -----------------------------------------------------------------------------
 
 		group.MapPost(
