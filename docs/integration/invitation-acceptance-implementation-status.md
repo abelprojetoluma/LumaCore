@@ -2,7 +2,7 @@
 
 ## Current verified state — 20 December 2026
 
-The current PR #19 head is `6860bd90fb1b475dd5b873a0672889ebcaefb3ed`. Two dedicated GitHub Actions validations completed successfully on this exact SHA:
+The current PR #19 head at this documentation update is `3c3d48aafb7d4cb89e66ef7939cb2bd175d9623f` (documentation-only). The last code commit with the two passing focused workflows remains `6860bd90fb1b475dd5b873a0672889ebcaefb3ed`. Two dedicated GitHub Actions validations completed successfully on this exact SHA:
 
 - Persistent authentication validation: run **50700136145** (Restore, Build, Test).
 - Family invitation lifecycle validation: run **50700134931** (Restore, Build, API test suite).
@@ -27,7 +27,7 @@ The two passing workflows prove the build and the test suites they execute. They
 ## Remaining gates before leaving Draft
 
 1. **End-to-end identity and authorization:** test database-backed login -> JWT `sub` -> bearer-token validation -> persisted family authorization -> invitation operation, using the production DI registrations and a persisted Owner/Adult membership.
-2. **Delivery boundary:** add a private delivery abstraction and durable outbox. Retries must reuse the same live invitation rather than minting another token. Never persist or log the raw token or full invitation URL. Select and document a safe secret handoff design before implementation; do not place a plaintext bearer token in an outbox payload.
+2. **Delivery boundary:** add a private delivery abstraction and durable outbox. Retries must reuse the same live invitation rather than minting another token. Never persist or log the raw token or full invitation URL. The protected-outbox design is documented in `docs/architecture/decisions/adr-family-invitation-delivery.md`; implement it only after durable external Data Protection key-ring storage/protection and a private delivery provider are selected. Do not place a plaintext bearer token in an outbox payload.
 3. **Abuse controls:** add host-boundary rate limits for issue, resend, revoke, and accept; keep invalid/expired/revoked/unknown responses generic.
 4. **Concurrency and rollback:** add parallel acceptance and issue/resend/revoke tests. Prove exactly one acceptance succeeds and that token consumption, membership activation, and password update roll back together on failure.
 5. **Provider matrix:** execute migration up/down and lifecycle/concurrency tests against PostgreSQL and SQL Server as well as SQLite; document any unsupported provider explicitly.
