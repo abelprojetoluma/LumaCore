@@ -9,7 +9,7 @@ on:
       package_version:
         description: "Published Luma.AI NuGet package version to verify"
         required: true
-        default: "2.0.0-preview.3"
+        default: "2.0.0-preview.4"
         type: string
 
 permissions:
@@ -28,7 +28,7 @@ jobs:
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
-      PACKAGE_VERSION: ${{ inputs.package_version || '2.0.0-preview.3' }}
+      PACKAGE_VERSION: ${{ inputs.package_version || '2.0.0-preview.4' }}
       PACKAGE_TOKEN: ${{ secrets.GITHUB_TOKEN || secrets.LUMA_AI_PACKAGES_TOKEN }}
 
     steps:
