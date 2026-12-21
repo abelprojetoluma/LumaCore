@@ -63,6 +63,11 @@ public sealed partial class DatabaseInitializerTests
 	private const string FifthMigrationId = "20261216110000_AddFamilyMembershipsAndInvitations";
 
 	/// <summary>
+	/// The full migration ID for the sixth migration (Universe family bindings and command approvals).
+	/// </summary>
+	private const string SixthMigrationId = "20261221193216_AddUniverseFamilyBindingsAndCommandApprovals";
+
+	/// <summary>
 	/// All migration IDs in chronological order.
 	/// Update this array when adding new migrations.
 	/// </summary>
@@ -73,7 +78,8 @@ public sealed partial class DatabaseInitializerTests
 		SecondMigrationId,
 		ThirdMigrationId,
 		FourthMigrationId,
-		FifthMigrationId
+		FifthMigrationId,
+		SixthMigrationId
 	];
 
 	/// <summary>
