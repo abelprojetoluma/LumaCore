@@ -79,6 +79,10 @@ jobs:
           dotnet list LumaCore.sln package --include-transitive --vulnerable | tee artifacts/dependency-diagnostics/vulnerable-packages.txt
           dotnet nuget why src/LumaCore.Api/LumaCore.Api.csproj Microsoft.Bcl.Cryptography | tee artifacts/dependency-diagnostics/api-cryptography-dependency.txt || true
           dotnet nuget why src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj Microsoft.Bcl.Cryptography | tee artifacts/dependency-diagnostics/api-tests-cryptography-dependency.txt || true
+          dotnet nuget why src/LumaCore.Api/LumaCore.Api.csproj System.Security.Cryptography.Pkcs | tee artifacts/dependency-diagnostics/api-pkcs-dependency.txt || true
+          dotnet nuget why src/LumaCore.Api/LumaCore.Api.csproj SQLitePCLRaw.bundle_e_sqlite3 | tee artifacts/dependency-diagnostics/api-sqlite-dependency.txt || true
+          dotnet --info | tee artifacts/dependency-diagnostics/dotnet-runtime-info.txt
+          dotnet --list-runtimes | tee artifacts/dependency-diagnostics/installed-runtimes.txt
       - name: Build
         run: dotnet build LumaCore.sln --no-restore --configuration Release
       - name: Test
