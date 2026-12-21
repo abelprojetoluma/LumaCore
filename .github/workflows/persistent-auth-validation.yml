@@ -7,6 +7,8 @@ on:
       - workstream/04-persistent-authentication
       - integration/auth-family-invitations-crypto
       - feature/persisted-family-context-resolver
+      - feature/controlled-account-provisioning
+      - feature/invitation-acceptance-lifecycle-contract
     paths:
       - 'src/LumaCore.Api/Features/UserManagement/**'
       - 'src/LumaCore.Api/Features/Families/**'
@@ -26,6 +28,7 @@ on:
       - workstream/04-persistent-authentication
       - integration/auth-family-invitations-crypto
       - integration/luma-ai-family-context-bridge-2026-12-16
+      - feature/invitation-acceptance-lifecycle-contract
     paths:
       - 'src/LumaCore.Api/Features/UserManagement/**'
       - 'src/LumaCore.Api/Features/Families/**'
