@@ -8,6 +8,8 @@ on:
     branches:
       - integration/luma-ai-family-context-bridge-2026-12-16
     paths:
+      - 'NuGet.Config'
+      - 'global.json'
       - 'src/LumaCore.LumaAIAdapter/**'
       - 'src/LumaCore.Api.Tests/Features/Families/**'
       - 'src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj'
@@ -18,6 +20,8 @@ on:
       - '.github/workflows/luma-ai-family-context-adapter.yml'
   pull_request:
     paths:
+      - 'NuGet.Config'
+      - 'global.json'
       - 'src/LumaCore.LumaAIAdapter/**'
       - 'src/LumaCore.Api.Tests/Features/Families/**'
       - 'src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj'
