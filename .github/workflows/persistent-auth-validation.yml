@@ -72,6 +72,13 @@ jobs:
         run: dotnet nuget add source "https://nuget.pkg.github.com/abelprojetoluma/index.json" --name github-luma-ai --username "$PACKAGE_USER" --password "$PACKAGE_TOKEN" --store-password-in-clear-text
       - name: Restore
         run: dotnet restore LumaCore.sln
+      - name: Inspect vulnerable and transitive package graph
+        if: always()
+        run: |
+          mkdir -p artifacts/dependency-diagnostics
+          dotnet list LumaCore.sln package --include-transitive --vulnerable | tee artifacts/dependency-diagnostics/vulnerable-packages.txt
+          dotnet nuget why src/LumaCore.Api/LumaCore.Api.csproj Microsoft.Bcl.Cryptography | tee artifacts/dependency-diagnostics/api-cryptography-dependency.txt || true
+          dotnet nuget why src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj Microsoft.Bcl.Cryptography | tee artifacts/dependency-diagnostics/api-tests-cryptography-dependency.txt || true
       - name: Build
         run: dotnet build LumaCore.sln --no-restore --configuration Release
       - name: Test
@@ -84,5 +91,6 @@ jobs:
           path: |
             artifacts/bin/**/TestResults/**
             **/TestResults/**
+            artifacts/dependency-diagnostics/**
           if-no-files-found: warn
           retention-days: 14
