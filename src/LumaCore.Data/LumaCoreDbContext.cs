@@ -58,6 +58,9 @@ public sealed partial class LumaCoreDbContext : DbContext
 	/// <summary>Gets family records.</summary>
 	public DbSet<FamilyEntity> Families { get; set; } = null!;
 
+	/// <summary>Gets persisted single-use family invitations.</summary>
+	public DbSet<FamilyInvitationEntity> FamilyInvitations { get; set; } = null!;
+
 	/// <summary>Gets family membership records.</summary>
 	public DbSet<FamilyMembershipEntity> FamilyMemberships { get; set; } = null!;
 
@@ -266,6 +269,7 @@ public sealed partial class LumaCoreDbContext : DbContext
 		ConfigureConversation(modelBuilder);
 		ConfigureConversationParticipant(modelBuilder);
 		ConfigureFamily(modelBuilder);
+		ConfigureFamilyInvitation(modelBuilder);
 		ConfigureFamilyMembership(modelBuilder);
 		ConfigureMessage(modelBuilder);
 		ConfigureMessageGenerationMetadata(modelBuilder);
@@ -1200,6 +1204,41 @@ public sealed partial class LumaCoreDbContext : DbContext
 			entity.HasIndex(e => e.PublicId).IsUnique().HasDatabaseName("IX_Families_PublicId");
 			entity.Property(e => e.Name).HasMaxLength(100).IsRequired();
 			entity.Property(e => e.CreatedAtUtc).IsRequired();
+		});
+	}
+
+	/// <summary>Configures persistent, single-use family invitations.</summary>
+	private static void ConfigureFamilyInvitation(ModelBuilder modelBuilder)
+	{
+		modelBuilder.Entity<FamilyInvitationEntity>(entity =>
+		{
+			entity.ToTable("FamilyInvitations");
+			entity.HasKey(e => e.Id);
+			entity.Property(e => e.Id).ValueGeneratedOnAdd();
+
+			entity.Property(e => e.FamilyId).IsRequired();
+			entity.Property(e => e.UserId).IsRequired();
+			entity.HasOne<FamilyMembershipEntity>()
+				.WithMany()
+				.HasForeignKey(e => new { e.FamilyId, e.UserId })
+				.OnDelete(DeleteBehavior.Cascade);
+
+			entity.Property(e => e.IssuedBySubject)
+				.HasMaxLength(256)
+				.IsRequired();
+			entity.Property(e => e.TokenDigest)
+				.HasMaxLength(64)
+				.IsRequired();
+			entity.HasIndex(e => e.TokenDigest)
+				.IsUnique()
+				.HasDatabaseName("IX_FamilyInvitations_TokenDigest");
+			entity.HasIndex(e => new { e.FamilyId, e.UserId, e.ExpiresAtUtc })
+				.HasDatabaseName("IX_FamilyInvitations_FamilyId_UserId_ExpiresAtUtc");
+
+			entity.Property(e => e.CreatedAtUtc).IsRequired();
+			entity.Property(e => e.ExpiresAtUtc).IsRequired();
+			entity.Property(e => e.ConsumedAtUtc);
+			entity.Property(e => e.RevokedAtUtc);
 		});
 	}
 

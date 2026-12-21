@@ -2,21 +2,41 @@ name: Persistent authentication validation
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - workstream/04-persistent-authentication
+      - integration/auth-family-invitations-crypto
+      - feature/controlled-account-provisioning
+    paths:
+      - 'src/LumaCore.Api/Features/UserManagement/**'
+      - 'src/LumaCore.Api/Features/Families/**'
+      - 'src/LumaCore.Api/Features/Auth/EndpointMapping.cs'
+      - 'src/LumaCore.Api.Tests/**'
+      - 'src/LumaCore.Data.Tests/**'
+      - 'src/LumaCore.Core/Cryptography/**'
+      - 'src/LumaCore.Core.Tests/**'
+      - '.github/workflows/persistent-auth-validation.yml'
   push:
     branches:
       - workstream/04-persistent-authentication
+      - integration/auth-family-invitations-crypto
+      - feature/invitation-acceptance-lifecycle-contract
     paths:
       - 'src/LumaCore.Api/Features/UserManagement/**'
+      - 'src/LumaCore.Api/Features/Families/**'
       - 'src/LumaCore.Api/Features/Auth/EndpointMapping.cs'
       - 'src/LumaCore.Api.Tests/**'
+      - 'src/LumaCore.Data.Tests/**'
       - 'src/LumaCore.Core/Cryptography/**'
+      - 'src/LumaCore.Core.Tests/**'
       - '.github/workflows/persistent-auth-validation.yml'
 
 permissions:
   contents: read
 
 concurrency:
-  group: persistent-auth-validation
+  # Keep validation runs for separate stacked PRs independent.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:

@@ -39,7 +39,13 @@ static class ServiceRegistration
 
 		services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
 		services.AddScoped<IUserAuthenticationService, PersistentUserAuthenticationService>();
+		services.AddScoped<IFamilyAccountProvisioningAuthorizer, PersistedFamilyAccountProvisioningAuthorizer>();
 		services.AddScoped<IFamilyAccountProvisioningService, FamilyAccountProvisioningService>();
+		services.AddOptions<FamilyInvitationOptions>()
+			.Bind(configuration.GetSection(FamilyInvitationOptions.SectionName))
+			.Validate(options => options.IsValid(), "Family invitation lifetime must be positive and no greater than seven days.")
+			.ValidateOnStart();
+		services.AddScoped<FamilyInvitationService>();
 		return services;
 	}
 }
