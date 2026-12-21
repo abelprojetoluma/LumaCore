@@ -21,6 +21,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\LumaCore.Api\LumaCore.Api.csproj" />
+		<PackageReference Include="LumaCore.LumaAIAdapter" />
 	</ItemGroup>
 
 	<ItemGroup>
