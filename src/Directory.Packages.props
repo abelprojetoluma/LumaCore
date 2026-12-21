@@ -8,33 +8,33 @@
 		<PackageVersion Include="coverlet.msbuild" Version="8.0.1" />
 		<PackageVersion Include="Luma.AI.Core" Version="2.0.0-preview.4" />
 		<PackageVersion Include="LumaCore.LumaAIAdapter" Version="2.0.0-preview.4" />
-		<PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.5" />
-		<PackageVersion Include="Microsoft.AspNetCore.Components.Authorization" Version="10.0.5" />
-		<PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.5" />
-		<PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.5" />
-		<PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.5" />
-		<PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.5" />
-		<PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="10.0.5" />
-		<PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.5" />
-		<PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.5" />
-		<PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.5" />
-		<PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.5" />
-		<PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="10.0.5" />
-		<PackageVersion Include="Microsoft.Extensions.Configuration" Version="10.0.5" />
-		<PackageVersion Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="10.0.5" />
-		<PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="10.0.5" />
-		<PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.5" />
+		<PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
+		<PackageVersion Include="Microsoft.AspNetCore.Components.Authorization" Version="10.0.16" />
+		<PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
+		<PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" />
+		<PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.16" />
+		<PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+		<PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="10.0.16" />
+		<PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
+		<PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />
+		<PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
+		<PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
+		<PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="10.0.16" />
+		<PackageVersion Include="Microsoft.Extensions.Configuration" Version="10.0.16" />
+		<PackageVersion Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="10.0.16" />
+		<PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="10.0.16" />
+		<PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
 		<PackageVersion Include="Microsoft.Extensions.Diagnostics.Testing" Version="10.4.0" />
-		<PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.5" />
-		<PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.5" />
-		<PackageVersion Include="Microsoft.Extensions.Localization" Version="10.0.5" />
-		<PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.5" />
-		<PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.5" />
-		<PackageVersion Include="Microsoft.Extensions.Options" Version="10.0.5" />
-		<PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.5" />
-		<PackageVersion Include="Microsoft.Extensions.Options.DataAnnotations" Version="10.0.5" />
+		<PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.16" />
+		<PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.16" />
+		<PackageVersion Include="Microsoft.Extensions.Localization" Version="10.0.16" />
+		<PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.16" />
+		<PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
+		<PackageVersion Include="Microsoft.Extensions.Options" Version="10.0.16" />
+		<PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.16" />
+		<PackageVersion Include="Microsoft.Extensions.Options.DataAnnotations" Version="10.0.16" />
 		<PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.4.0" />
-		<PackageVersion Include="Microsoft.SourceLink.GitHub" Version="10.0.201" />
+		<PackageVersion Include="Microsoft.SourceLink.GitHub" Version="10.0.303" />
 		<PackageVersion Include="MinVer" Version="7.0.0" />
 		<PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.1" />
 		<PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
