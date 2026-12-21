@@ -66,9 +66,21 @@ jobs:
       - name: Build data layer
         run: dotnet build src/LumaCore.Data/LumaCore.Data.csproj --configuration Release
       - name: Scaffold Universe family authorization migration
+        shell: bash
         run: |
+          set -euo pipefail
           dotnet tool install dotnet-ef --version 10.0.16 --tool-path ./.tools
-          ./.tools/dotnet-ef migrations add AddUniverseFamilyBindingsAndCommandApprovals --project src/LumaCore.Data/LumaCore.Data.csproj --startup-project src/LumaCore.Data/LumaCore.Data.csproj --output-dir Migrations
+
+          migration_name="AddUniverseFamilyBindingsAndCommandApprovals"
+          migration_file="$(find src/LumaCore.Data/Migrations -maxdepth 1 -type f -name "*_${migration_name}.cs" ! -name "*.Designer.cs" -print -quit)"
+
+          if [ -n "${migration_file}" ]; then
+            echo "Migration already exists: ${migration_file}"
+            echo "Checking that the EF model snapshot is synchronized before continuing."
+            ./.tools/dotnet-ef migrations has-pending-model-changes --project src/LumaCore.Data/LumaCore.Data.csproj --startup-project src/LumaCore.Data/LumaCore.Data.csproj
+          else
+            ./.tools/dotnet-ef migrations add "${migration_name}" --project src/LumaCore.Data/LumaCore.Data.csproj --startup-project src/LumaCore.Data/LumaCore.Data.csproj --output-dir Migrations
+          fi
       - name: Commit generated migration and model snapshot
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         run: |
