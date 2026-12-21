@@ -104,8 +104,16 @@ sealed class FamilyInvitationService
 		string issuerSubject = caller.FindFirst("sub")?.Value
 			?? caller.FindFirst(ClaimTypes.NameIdentifier)?.Value
 			?? string.Empty;
-		if (string.IsNullOrWhiteSpace(issuerSubject) || issuerSubject.Length > 256)
+		if (!long.TryParse(
+				issuerSubject,
+				global::System.Globalization.NumberStyles.None,
+				global::System.Globalization.CultureInfo.InvariantCulture,
+				out long issuerUserId) ||
+			issuerUserId <= 0)
 			return new FamilyInvitationIssueResult(FamilyInvitationIssueStatus.UnauthorizedOrUnavailable);
+
+		// Persist one canonical representation of the immutable database identity for audit.
+		issuerSubject = issuerUserId.ToString(global::System.Globalization.CultureInfo.InvariantCulture);
 
 		await using var transaction = await mDbContext.Database
 			.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
