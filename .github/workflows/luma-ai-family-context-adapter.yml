@@ -107,6 +107,14 @@ jobs:
           find artifacts/bin/LumaCore.Data.Tests/release/TestResults -maxdepth 2 -type f -print -exec cat {} \; 2>/dev/null || true
           echo "::endgroup::"
           exit $test_exit
+      - name: Upload detailed data test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: luma-core-data-test-results
+          path: artifacts/bin/LumaCore.Data.Tests/release/TestResults/**
+          if-no-files-found: warn
+          retention-days: 7
       - name: Build adapter
         run: dotnet build src/LumaCore.LumaAIAdapter/LumaCore.LumaAIAdapter.csproj --no-restore --configuration Release
       - name: Restore adapter authorization tests
