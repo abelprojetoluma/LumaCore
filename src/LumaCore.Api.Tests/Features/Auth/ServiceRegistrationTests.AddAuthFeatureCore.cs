@@ -187,6 +187,9 @@ public sealed partial class ServiceRegistrationTests
 			.Get(JwtBearerDefaults.AuthenticationScheme);
 		TokenValidationParameters tvp = bearerOptions.TokenValidationParameters;
 
+		// Registered JWT claims must remain addressable by their standard names (sub, jti, exp).
+		Assert.False(bearerOptions.MapInboundClaims);
+
 		// Assert — issuer
 		Assert.True(tvp.ValidateIssuer);
 		Assert.Equal(config["Jwt:Issuer"], tvp.ValidIssuer);

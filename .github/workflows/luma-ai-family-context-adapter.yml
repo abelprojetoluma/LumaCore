@@ -1,0 +1,70 @@
+name: Luma.AI family-context adapter validation
+
+# The adapter references only the neutral LumaCore.FamilyContracts assembly.
+# The API host remains the issuer and persistence-backed authorization authority.
+
+on:
+  push:
+    branches:
+      - integration/luma-ai-family-context-bridge-2026-12-16
+    paths:
+      - 'NuGet.Config'
+      - 'global.json'
+      - 'src/LumaCore.LumaAIAdapter/**'
+      - 'src/LumaCore.Api.Tests/Features/Families/**'
+      - 'src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj'
+      - 'src/LumaCore.Api/Features/Families/**'
+      - 'src/LumaCore.Api/Features/Auth/**'
+      - 'src/LumaCore.Api.Tests/Features/Auth/**'
+      - 'src/Directory.Packages.props'
+      - '.github/workflows/luma-ai-family-context-adapter.yml'
+  pull_request:
+    paths:
+      - 'NuGet.Config'
+      - 'global.json'
+      - 'src/LumaCore.LumaAIAdapter/**'
+      - 'src/LumaCore.Api.Tests/Features/Families/**'
+      - 'src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj'
+      - 'src/LumaCore.Api/Features/Families/**'
+      - 'src/LumaCore.Api/Features/Auth/**'
+      - 'src/LumaCore.Api.Tests/Features/Auth/**'
+      - 'src/Directory.Packages.props'
+      - '.github/workflows/luma-ai-family-context-adapter.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: luma-ai-family-context-adapter-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NuGetPackageSourceCredentials_github-luma-ai: "Username=${{ github.actor }};Password=${{ secrets.LUMA_AI_PACKAGES_TOKEN || github.token }};ValidAuthenticationTypes=Basic"
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - name: Checkout LumaCore
+        uses: actions/checkout@v5
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore adapter
+        run: dotnet restore src/LumaCore.LumaAIAdapter/LumaCore.LumaAIAdapter.csproj
+      - name: Inspect restored transitive package versions
+        shell: bash
+        run: |
+          dotnet list src/LumaCore.Api/LumaCore.Api.csproj package --include-transitive
+          dotnet list src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj package --include-transitive
+      - name: Build adapter
+        run: dotnet build src/LumaCore.LumaAIAdapter/LumaCore.LumaAIAdapter.csproj --no-restore --configuration Release
+      - name: Restore adapter authorization tests
+        run: dotnet restore src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj
+      - name: Run adapter authorization and family command policy tests
+        run: dotnet test src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj --no-restore --configuration Release --filter "FullyQualifiedName~LumaFamilyMemoryAuthorizationProviderTests|FullyQualifiedName~LumaUniverseFamilyCommandPolicyTests"

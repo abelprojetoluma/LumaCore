@@ -52,6 +52,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\LumaCore.Api.Contracts\LumaCore.Api.Contracts.csproj" />
+		<ProjectReference Include="..\LumaCore.FamilyContracts\LumaCore.FamilyContracts.csproj" />
 		<ProjectReference Include="..\LumaCore.BackgroundProcessing\LumaCore.BackgroundProcessing.csproj" />
 		<ProjectReference Include="..\LumaCore.Configuration\LumaCore.Configuration.csproj" />
 		<ProjectReference Include="..\LumaCore.Core\LumaCore.Core.csproj" />

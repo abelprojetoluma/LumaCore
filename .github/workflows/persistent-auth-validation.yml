@@ -6,12 +6,21 @@ on:
     branches:
       - workstream/04-persistent-authentication
       - integration/auth-family-invitations-crypto
+      - feature/persisted-family-context-resolver
       - feature/controlled-account-provisioning
+      - feature/invitation-acceptance-lifecycle-contract
     paths:
+      - 'NuGet.Config'
+      - 'global.json'
       - 'src/LumaCore.Api/Features/UserManagement/**'
       - 'src/LumaCore.Api/Features/Families/**'
       - 'src/LumaCore.Api/Features/Auth/EndpointMapping.cs'
       - 'src/LumaCore.Api.Tests/**'
+      - 'src/LumaCore.LumaAIAdapter/**'
+      - 'src/LumaCore.FamilyContracts/**'
+      - 'src/LumaCore.Api/LumaCore.Api.csproj'
+      - 'LumaCore.sln'
+      - 'src/Directory.Packages.props'
       - 'src/LumaCore.Data.Tests/**'
       - 'src/LumaCore.Core/Cryptography/**'
       - 'src/LumaCore.Core.Tests/**'
@@ -20,28 +29,38 @@ on:
     branches:
       - workstream/04-persistent-authentication
       - integration/auth-family-invitations-crypto
+      - integration/luma-ai-family-context-bridge-2026-12-16
       - feature/invitation-acceptance-lifecycle-contract
     paths:
+      - 'NuGet.Config'
+      - 'global.json'
       - 'src/LumaCore.Api/Features/UserManagement/**'
       - 'src/LumaCore.Api/Features/Families/**'
       - 'src/LumaCore.Api/Features/Auth/EndpointMapping.cs'
       - 'src/LumaCore.Api.Tests/**'
+      - 'src/LumaCore.LumaAIAdapter/**'
+      - 'src/LumaCore.FamilyContracts/**'
+      - 'src/LumaCore.Api/LumaCore.Api.csproj'
+      - 'src/Directory.Packages.props'
+      - 'LumaCore.sln'
+      - '.github/workflows/persistent-auth-validation.yml'
       - 'src/LumaCore.Data.Tests/**'
       - 'src/LumaCore.Core/Cryptography/**'
       - 'src/LumaCore.Core.Tests/**'
-      - '.github/workflows/persistent-auth-validation.yml'
 
 permissions:
   contents: read
+  packages: read
 
 concurrency:
-  # Keep validation runs for separate stacked PRs independent.
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   validate:
     runs-on: ubuntu-latest
+    env:
+      NuGetPackageSourceCredentials_github-luma-ai: "Username=${{ github.actor }};Password=${{ secrets.LUMA_AI_PACKAGES_TOKEN || github.token }};ValidAuthenticationTypes=Basic"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -51,6 +70,17 @@ jobs:
           dotnet-version: '10.0.x'
       - name: Restore
         run: dotnet restore LumaCore.sln
+      - name: Inspect vulnerable and transitive package graph
+        if: always()
+        run: |
+          mkdir -p artifacts/dependency-diagnostics
+          dotnet list LumaCore.sln package --include-transitive --vulnerable | tee artifacts/dependency-diagnostics/vulnerable-packages.txt
+          dotnet nuget why src/LumaCore.Api/LumaCore.Api.csproj Microsoft.Bcl.Cryptography | tee artifacts/dependency-diagnostics/api-cryptography-dependency.txt || true
+          dotnet nuget why src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj Microsoft.Bcl.Cryptography | tee artifacts/dependency-diagnostics/api-tests-cryptography-dependency.txt || true
+          dotnet nuget why src/LumaCore.Api/LumaCore.Api.csproj System.Security.Cryptography.Pkcs | tee artifacts/dependency-diagnostics/api-pkcs-dependency.txt || true
+          dotnet nuget why src/LumaCore.Api/LumaCore.Api.csproj SQLitePCLRaw.bundle_e_sqlite3 | tee artifacts/dependency-diagnostics/api-sqlite-dependency.txt || true
+          dotnet --info | tee artifacts/dependency-diagnostics/dotnet-runtime-info.txt
+          dotnet --list-runtimes | tee artifacts/dependency-diagnostics/installed-runtimes.txt
       - name: Build
         run: dotnet build LumaCore.sln --no-restore --configuration Release
       - name: Test
@@ -63,5 +93,6 @@ jobs:
           path: |
             artifacts/bin/**/TestResults/**
             **/TestResults/**
+            artifacts/dependency-diagnostics/**
           if-no-files-found: warn
           retention-days: 14
