@@ -53,6 +53,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\LumaCore.Api.Contracts\LumaCore.Api.Contracts.csproj" />
 		<ProjectReference Include="..\LumaCore.FamilyContracts\LumaCore.FamilyContracts.csproj" />
+		<ProjectReference Include="..\LumaCore.LumaAIAdapter\LumaCore.LumaAIAdapter.csproj" />
 		<ProjectReference Include="..\LumaCore.BackgroundProcessing\LumaCore.BackgroundProcessing.csproj" />
 		<ProjectReference Include="..\LumaCore.Configuration\LumaCore.Configuration.csproj" />
 		<ProjectReference Include="..\LumaCore.Core\LumaCore.Core.csproj" />
@@ -62,7 +63,6 @@
 
 	<ItemGroup>
 		<!-- ASP.NET Core Packages -->
-		<PackageReference Include="LumaCore.LumaAIAdapter" />
 		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
 		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
 
