@@ -16,6 +16,8 @@ on:
       - 'src/LumaCore.Api.Tests/Features/Families/**'
       - 'src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj'
       - 'src/LumaCore.Api/Features/Families/**'
+      - 'src/LumaCore.Api/Features/Universe/**'
+      - 'src/LumaCore.Api/Program.Pipeline.cs'
       - 'src/LumaCore.Api/Features/Auth/**'
       - 'src/LumaCore.Api.Tests/Features/Auth/**'
       - 'src/Directory.Packages.props'
