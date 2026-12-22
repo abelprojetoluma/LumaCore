@@ -17,9 +17,9 @@ public sealed class LumaUniverseFamilyCommandPolicyTests
         var now = DateTimeOffset.Parse("2026-12-20T12:00:00Z");
         var context = CreateContext(now.AddMinutes(10));
         var resolver = new FakeResolver { IsAuthorized = true };
-        var policy = new LumaUniverseFamilyCommandPolicy(context, resolver, new FixedTimeProvider(now));
+        var policy = CreatePolicy(context, resolver, now);
 
-        var decision = await policy.EvaluateAsync(Snapshot(context), Command(context));
+        var decision = await policy.EvaluateAsync(Snapshot(), Command(context));
 
         Assert.Equal(LumaWorldCommandStatus.PendingApproval, decision.Status);
         Assert.Equal("family_approval_required", decision.ReasonCode);
@@ -33,17 +33,17 @@ public sealed class LumaUniverseFamilyCommandPolicyTests
         var now = DateTimeOffset.Parse("2026-12-20T12:00:00Z");
         var context = CreateContext(now.AddMinutes(10));
         var resolver = new FakeResolver { IsAuthorized = true };
-        var policy = new LumaUniverseFamilyCommandPolicy(context, resolver, new FixedTimeProvider(now));
+        var policy = CreatePolicy(context, resolver, now);
         var command = new LumaWorldCommand(
             "command-1",
-            context.FamilyId.ToString("D"),
+            BoundWorldId,
             Guid.NewGuid().ToString("D"),
             "world.decorate",
             0,
             "{}",
             now);
 
-        var decision = await policy.EvaluateAsync(Snapshot(context), command);
+        var decision = await policy.EvaluateAsync(Snapshot(), command);
 
         Assert.Equal(LumaWorldCommandStatus.Rejected, decision.Status);
         Assert.Equal("family_scope_mismatch", decision.ReasonCode);
@@ -51,15 +51,15 @@ public sealed class LumaUniverseFamilyCommandPolicyTests
     }
 
     [Fact]
-    public async Task EvaluateAsync_RejectsWorldOutsideResolvedFamily()
+    public async Task EvaluateAsync_RejectsWorldOutsideResolvedFamilyBinding()
     {
         var now = DateTimeOffset.Parse("2026-12-20T12:00:00Z");
         var context = CreateContext(now.AddMinutes(10));
         var resolver = new FakeResolver { IsAuthorized = true };
-        var policy = new LumaUniverseFamilyCommandPolicy(context, resolver, new FixedTimeProvider(now));
+        var policy = CreatePolicy(context, resolver, now);
         var command = new LumaWorldCommand(
             "command-2",
-            Guid.NewGuid().ToString("D"),
+            "another-world",
             context.ParticipantId.ToString("D"),
             "world.decorate",
             0,
@@ -81,17 +81,17 @@ public sealed class LumaUniverseFamilyCommandPolicyTests
         var now = DateTimeOffset.Parse("2026-12-20T12:00:00Z");
         var context = CreateContext(now.AddMinutes(10));
         var resolver = new FakeResolver { IsAuthorized = true };
-        var policy = new LumaUniverseFamilyCommandPolicy(context, resolver, new FixedTimeProvider(now));
+        var policy = CreatePolicy(context, resolver, now);
         var command = new LumaWorldCommand(
             "command-stale",
-            context.FamilyId.ToString("D"),
+            BoundWorldId,
             context.ParticipantId.ToString("D"),
             "world.decorate",
             1,
             "{}",
             now);
 
-        var decision = await policy.EvaluateAsync(Snapshot(context), command);
+        var decision = await policy.EvaluateAsync(Snapshot(), command);
 
         Assert.Equal(LumaWorldCommandStatus.Rejected, decision.Status);
         Assert.Equal("world_version_mismatch", decision.ReasonCode);
@@ -105,9 +105,9 @@ public sealed class LumaUniverseFamilyCommandPolicyTests
         var now = DateTimeOffset.Parse("2026-12-20T12:00:00Z");
         var context = CreateContext(now);
         var resolver = new FakeResolver { IsAuthorized = true };
-        var policy = new LumaUniverseFamilyCommandPolicy(context, resolver, new FixedTimeProvider(now));
+        var policy = CreatePolicy(context, resolver, now);
 
-        var decision = await policy.EvaluateAsync(Snapshot(context), Command(context));
+        var decision = await policy.EvaluateAsync(Snapshot(), Command(context));
 
         Assert.Equal(LumaWorldCommandStatus.Rejected, decision.Status);
         Assert.Equal("family_context_expired", decision.ReasonCode);
@@ -120,25 +120,43 @@ public sealed class LumaUniverseFamilyCommandPolicyTests
         var now = DateTimeOffset.Parse("2026-12-20T12:00:00Z");
         var context = CreateContext(now.AddMinutes(10));
         var resolver = new FakeResolver { IsAuthorized = false };
-        var policy = new LumaUniverseFamilyCommandPolicy(context, resolver, new FixedTimeProvider(now));
+        var policy = CreatePolicy(context, resolver, now);
 
-        var decision = await policy.EvaluateAsync(Snapshot(context), Command(context));
+        var decision = await policy.EvaluateAsync(Snapshot(), Command(context));
 
         Assert.Equal(LumaWorldCommandStatus.Rejected, decision.Status);
         Assert.Equal("family_membership_revoked", decision.ReasonCode);
         Assert.Equal(1, resolver.AuthorizationChecks);
     }
 
+    [Fact]
+    public void Constructor_RejectsMissingResolvedWorldBinding()
+    {
+        var context = CreateContext(DateTimeOffset.UtcNow.AddMinutes(10));
+        var resolver = new FakeResolver();
+
+        Assert.Throws<ArgumentException>(() =>
+            new LumaUniverseFamilyCommandPolicy(context, " ", resolver));
+    }
+
+    private const string BoundWorldId = "family-world-alpha";
+
     private static LumaFamilyContext CreateContext(DateTimeOffset expiresAt) =>
         new(Guid.NewGuid(), Guid.NewGuid(), 21, "session-universe-1", expiresAt);
 
-    private static LumaWorldSnapshot Snapshot(LumaFamilyContext context) =>
-        new(context.FamilyId.ToString("D"), 0, DateTimeOffset.Parse("2026-12-20T12:00:00Z"), "{}");
+    private static LumaUniverseFamilyCommandPolicy CreatePolicy(
+        LumaFamilyContext context,
+        FakeResolver resolver,
+        DateTimeOffset now) =>
+        new(context, BoundWorldId, resolver, new FixedTimeProvider(now));
+
+    private static LumaWorldSnapshot Snapshot() =>
+        new(BoundWorldId, 0, DateTimeOffset.Parse("2026-12-20T12:00:00Z"), "{}");
 
     private static LumaWorldCommand Command(LumaFamilyContext context) =>
         new(
             "command-1",
-            context.FamilyId.ToString("D"),
+            BoundWorldId,
             context.ParticipantId.ToString("D"),
             "world.decorate",
             0,
