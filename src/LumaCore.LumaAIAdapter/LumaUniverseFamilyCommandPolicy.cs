@@ -12,22 +12,27 @@ namespace LumaCore.LumaAIAdapter;
 /// authorized requests are held for explicit family approval until an approval workflow exists.
 /// </summary>
 /// <remarks>
-/// The host must authenticate the request before constructing this policy and must register it
-/// per request/operation, never as a singleton. The family world identifier is the canonical
-/// GUID ("D") representation of FamilyId; ActorId is the canonical ParticipantId.
+/// The host must authenticate the request, resolve the active persisted family-world binding,
+/// and pass its canonical WorldId before constructing this policy. Register it per request/operation,
+/// never as a singleton. ActorId is the canonical ParticipantId from trusted family context.
 /// </remarks>
 public sealed class LumaUniverseFamilyCommandPolicy : IUniverseCommandPolicy
 {
     private readonly LumaFamilyContext _familyContext;
+    private readonly string _worldId;
     private readonly ILumaFamilyContextResolver _resolver;
     private readonly TimeProvider _clock;
 
     public LumaUniverseFamilyCommandPolicy(
         LumaFamilyContext familyContext,
+        string worldId,
         ILumaFamilyContextResolver resolver,
         TimeProvider? timeProvider = null)
     {
         _familyContext = familyContext ?? throw new ArgumentNullException(nameof(familyContext));
+        _worldId = string.IsNullOrWhiteSpace(worldId)
+            ? throw new ArgumentException("A resolved family world identifier is required.", nameof(worldId))
+            : worldId.Trim();
         _resolver = resolver ?? throw new ArgumentNullException(nameof(resolver));
         _clock = timeProvider ?? TimeProvider.System;
     }
@@ -41,14 +46,8 @@ public sealed class LumaUniverseFamilyCommandPolicy : IUniverseCommandPolicy
         ArgumentNullException.ThrowIfNull(command);
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (!string.Equals(
-                currentSnapshot.WorldId,
-                _familyContext.FamilyId.ToString("D"),
-                StringComparison.OrdinalIgnoreCase) ||
-            !string.Equals(
-                command.WorldId,
-                _familyContext.FamilyId.ToString("D"),
-                StringComparison.OrdinalIgnoreCase) ||
+        if (!string.Equals(currentSnapshot.WorldId, _worldId, StringComparison.Ordinal) ||
+            !string.Equals(command.WorldId, _worldId, StringComparison.Ordinal) ||
             !string.Equals(
                 command.ActorId,
                 _familyContext.ParticipantId.ToString("D"),
