@@ -76,6 +76,30 @@ public sealed class LumaUniverseFamilyCommandPolicyTests
     }
 
     [Fact]
+    public async Task EvaluateAsync_RejectsCommandWhenExpectedWorldVersionDoesNotMatchSnapshot()
+    {
+        var now = DateTimeOffset.Parse("2026-12-20T12:00:00Z");
+        var context = CreateContext(now.AddMinutes(10));
+        var resolver = new FakeResolver { IsAuthorized = true };
+        var policy = new LumaUniverseFamilyCommandPolicy(context, resolver, new FixedTimeProvider(now));
+        var command = new LumaWorldCommand(
+            "command-stale",
+            context.FamilyId.ToString("D"),
+            context.ParticipantId.ToString("D"),
+            "world.decorate",
+            1,
+            "{}",
+            now);
+
+        var decision = await policy.EvaluateAsync(Snapshot(context), command);
+
+        Assert.Equal(LumaWorldCommandStatus.Rejected, decision.Status);
+        Assert.Equal("world_version_mismatch", decision.ReasonCode);
+        Assert.Equal(0, resolver.AuthorizationChecks);
+        Assert.Null(decision.NextStateJson);
+    }
+
+    [Fact]
     public async Task EvaluateAsync_RejectsExpiredFamilyContextBeforeResolver()
     {
         var now = DateTimeOffset.Parse("2026-12-20T12:00:00Z");
