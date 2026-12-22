@@ -1,0 +1,76 @@
+name: Scaffold family identity migration
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - workstream/02-persistent-family-membership
+    paths:
+      - 'src/LumaCore.Data/Entities/FamilyEntity.cs'
+      - 'src/LumaCore.Data/Entities/FamilyMembershipEntity.cs'
+      - 'src/LumaCore.Data/LumaCoreDbContext.cs'
+      - 'src/LumaCore.Data/Entities/EntityIds.cs'
+      - 'src/LumaCore.Data.Tests/**/*.cs'
+      - '.github/workflows/scaffold-family-migration.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scaffold-family-identity-migration
+  cancel-in-progress: false
+
+jobs:
+  scaffold:
+    if: "!contains(github.event.head_commit.message, '[skip family migration scaffold]')"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout workstream branch
+        uses: actions/checkout@v4
+        with:
+          ref: workstream/02-persistent-family-membership
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore solution
+        run: dotnet restore LumaCore.sln
+
+      - name: Install EF Core CLI
+        run: dotnet tool install --global dotnet-ef --version 10.0.5
+
+      - name: Scaffold migration and snapshot
+        run: |
+          dotnet ef migrations add AddFamilyMembership --project src/LumaCore.Data/LumaCore.Data.csproj --startup-project src/LumaCore.Api/LumaCore.Api.csproj --output-dir Migrations
+
+      - name: Build and run data tests
+        run: |
+          dotnet build LumaCore.sln --no-restore --configuration Release
+          dotnet test src/LumaCore.Data.Tests/LumaCore.Data.Tests.csproj --no-build --configuration Release --logger "console;verbosity=detailed" --logger "trx;LogFileName=family-data-tests.trx"
+
+      - name: Upload test diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: family-membership-test-diagnostics
+          path: |
+            artifacts/bin/LumaCore.Data.Tests/release/TestResults/**
+            **/TestResults/family-data-tests.trx
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Commit generated migration and snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/LumaCore.Data/Migrations
+          if git diff --cached --quiet; then
+            echo "No generated migration changes to commit."
+            exit 0
+          fi
+          git commit -m "db: scaffold family membership migration [skip family migration scaffold]"
+          git push origin HEAD:workstream/02-persistent-family-membership

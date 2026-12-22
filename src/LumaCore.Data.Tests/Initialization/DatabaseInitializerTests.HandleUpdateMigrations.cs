@@ -1181,7 +1181,7 @@ public sealed partial class DatabaseInitializerTests
 				await harness.Sut.WriteRestoreCheckpointAsync(
 					dbContext,
 					shuttleId,
-					FourthMigrationId,
+					dbContext.Database.GetMigrations().Last(),
 					CancellationToken.None);
 			}
 			finally
@@ -2014,8 +2014,9 @@ public sealed partial class DatabaseInitializerTests
 			Assert.True(File.Exists(path2), $"Second backup file should exist: {path2}");
 
 			// Both must be valid shuttle files.
-			await AssertShuttleBackupIntegrityAsync(path1, AllMigrationIds);
-			await AssertShuttleBackupIntegrityAsync(path2, AllMigrationIds);
+			string[] migrationIds = await GetAllMigrationIdsAsync(harness);
+			await AssertShuttleBackupIntegrityAsync(path1, migrationIds);
+			await AssertShuttleBackupIntegrityAsync(path2, migrationIds);
 
 			// ShuttleIds must differ (each export generates a unique GUID).
 			string id1 = await ReadShuttleIdAsync(path1);
