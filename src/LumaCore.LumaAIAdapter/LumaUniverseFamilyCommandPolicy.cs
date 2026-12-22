@@ -59,6 +59,14 @@ public sealed class LumaUniverseFamilyCommandPolicy : IUniverseCommandPolicy
                 ReasonCode: "family_scope_mismatch");
         }
 
+        // A command proposed against an older/newer snapshot must not be approved.
+        if (command.ExpectedWorldVersion != currentSnapshot.Version)
+        {
+            return new LumaWorldCommandDecision(
+                LumaWorldCommandStatus.Rejected,
+                ReasonCode: "world_version_mismatch");
+        }
+
         if (_clock.GetUtcNow() >= _familyContext.ExpiresAtUtc)
         {
             return new LumaWorldCommandDecision(
