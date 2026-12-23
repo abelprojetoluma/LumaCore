@@ -4,6 +4,8 @@
 
 using System.Security.Claims;
 
+using Luma.AI.Core.Runtime;
+using Luma.AI.Core.Models.Universe;
 using LumaCore.Api.Features.ApiVersioning;
 using LumaCore.Data;
 using LumaCore.FamilyContracts;
@@ -13,12 +15,12 @@ using Microsoft.EntityFrameworkCore;
 namespace LumaCore.Api.Features.Universe;
 
 /// <summary>
-/// Maps read-only family-scoped Universe discovery endpoints.
+/// Maps authenticated read-only Universe discovery endpoints.
 /// Mutating commands remain unavailable until durable approval and single-use execution are implemented.
 /// </summary>
 static class EndpointMapping
 {
-    /// <summary>Maps authenticated family-scoped Universe endpoints.</summary>
+    /// <summary>Maps authenticated family-scoped and global Observatory read endpoints.</summary>
     public static RouteGroupBuilder MapUniverseFamilyFeature(this RouteGroupBuilder endpoints)
     {
         RouteGroupBuilder universe = endpoints
@@ -35,15 +37,12 @@ static class EndpointMapping
                     LumaCoreDbContext dbContext,
                     CancellationToken cancellationToken) =>
                 {
-                    // The route family ID selects a context; it is never proof of membership.
                     LumaFamilyContext? familyContext = await familyContextResolver
                         .ResolveAsync(principal, familyId, cancellationToken)
                         .ConfigureAwait(false);
 
                     if (familyContext is null)
-                    {
                         return Results.Forbid();
-                    }
 
                     string? worldId = await dbContext.FamilyWorldBindings
                         .AsNoTracking()
@@ -65,10 +64,85 @@ static class EndpointMapping
             .Produces(StatusCodes.Status404NotFound)
             .WithSummary("Gets the authenticated family's active Universe world binding.")
             .WithDescription(
-                "Resolves the family from the authenticated principal and persisted active membership. " +
-                "The family identifier in the route is only a selector; it grants no authority by itself. " +
+                "The family identifier in the route is only a selector. Membership is resolved from the authenticated principal. " +
                 "Returns no world data and exposes no mutation operation.")
             .WithName("GetFamilyUniverseBinding");
+
+        RouteGroupBuilder observatory = endpoints
+            .MapGroup("/universe/observatory")
+            .WithTags("Universe Observatory")
+            .RequireAuthorization();
+
+        observatory.MapGet(
+                "/dimensions",
+                async Task<IResult> (
+                    string? continuationToken,
+                    int pageSize,
+                    LumaObservatoryQueryService queryService,
+                    CancellationToken cancellationToken) =>
+                {
+                    if (pageSize is < 1 or > 200)
+                        return Results.BadRequest(new { error = "pageSize must be between 1 and 200." });
+
+                    try
+                    {
+                        LumaDimensionCatalogPage page = await queryService
+                            .ListDimensionsAsync(continuationToken, pageSize, cancellationToken)
+                            .ConfigureAwait(false);
+                        return Results.Ok(page);
+                    }
+                    catch (UnauthorizedAccessException)
+                    {
+                        return Results.Forbid();
+                    }
+                })
+            .MapToApiVersion(ApiVersions.V1)
+            .Produces<LumaDimensionCatalogPage>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .WithSummary("Lists persisted dimensions in the Multiverse Observatório Vivo.")
+            .WithDescription(
+                "Requires an authenticated principal with the persisted multiverse_observer role. " +
+                "Pagination uses an opaque continuation token. This endpoint is read-only.")
+            .WithName("ListObservatoryDimensions");
+
+        observatory.MapGet(
+                "/dimensions/{dimensionId}",
+                async Task<IResult> (
+                    string dimensionId,
+                    LumaObservatoryQueryService queryService,
+                    CancellationToken cancellationToken) =>
+                {
+                    try
+                    {
+                        LumaDimensionObservation? observation = await queryService
+                            .GetDimensionAsync(dimensionId, cancellationToken)
+                            .ConfigureAwait(false);
+                        return observation is null
+                            ? Results.NotFound()
+                            : Results.Ok(observation);
+                    }
+                    catch (UnauthorizedAccessException)
+                    {
+                        return Results.Forbid();
+                    }
+                    catch (ArgumentException)
+                    {
+                        return Results.BadRequest(new { error = "Invalid dimension identifier." });
+                    }
+                })
+            .MapToApiVersion(ApiVersions.V1)
+            .Produces<LumaDimensionObservation>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status404NotFound)
+            .WithSummary("Gets one dimension and its portal observations.")
+            .WithDescription(
+                "Requires the persisted multiverse_observer role. Returns immutable dimension metadata and portal lifecycle observations. " +
+                "It does not open, close, create, or modify portals or dimensions.")
+            .WithName("GetObservatoryDimension");
 
         return universe;
     }
