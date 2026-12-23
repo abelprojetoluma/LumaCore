@@ -118,3 +118,22 @@ deletion, portal manipulation, creature control, or changes to global rules. Tho
 operations remain behind their separate proposal, simulation, approval, and audit
 boundaries. A client-supplied JWT role claim is never sufficient; the API re-reads
 the persisted assignment for each Observatory request.
+
+
+## Read-only Observatório Vivo API
+
+The LumaCore API host registers the preview.4 Luma.AI dimension catalog as a
+durable SQLite service at `Universe:ObservatoryDatabasePath` (default:
+`App_Data/observatory.db`). It exposes only the following authenticated v1
+read operations:
+
+- `GET /api/v1/universe/observatory/dimensions?pageSize=50&continuationToken=...`
+  returns a stable, paginated dimension catalog.
+- `GET /api/v1/universe/observatory/dimensions/{dimensionId}`
+  returns one immutable dimension observation and its portal lifecycle records.
+
+Both operations pass through `LumaObservatoryQueryService`, which checks the
+persisted `multiverse_observer` grant before touching the catalog. Invalid
+pagination tokens and identifiers return client errors. No HTTP write route is
+mapped for dimensions or portals; trusted runtime registration is a separate
+server-side capability and does not imply approval to alter world state.
