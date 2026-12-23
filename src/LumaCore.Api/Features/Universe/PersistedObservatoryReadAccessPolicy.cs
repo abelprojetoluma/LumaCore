@@ -1,10 +1,9 @@
-using System.Security.Claims;
-
 // Copyright (c) 2026 LumaCoreTech
 // SPDX-License-Identifier: MIT
 // Project: https://github.com/LumaCoreTech/LumaCore
 
 using System.Globalization;
+using System.Security.Claims;
 
 using Luma.AI.Core.Contracts;
 using LumaCore.Data;
@@ -36,6 +35,8 @@ sealed class PersistedObservatoryReadAccessPolicy : ILumaObservatoryReadAccessPo
 
     public async Task EnsureReadAccessAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         HttpContext? httpContext = mHttpContextAccessor.HttpContext;
         ClaimsPrincipal? principal = httpContext?.User;
 
