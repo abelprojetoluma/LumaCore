@@ -38,7 +38,7 @@ public sealed class DefaultRolesSeed : ISeedDefinition
 	public string SeedId => "DefaultRoles";
 
 	/// <inheritdoc/>
-	public int Version => 1;
+	public int Version => 2;
 
 	/// <inheritdoc/>
 	public string Description => "Seeds the default user roles (admin, user, moderator, multiverse_observer)";
