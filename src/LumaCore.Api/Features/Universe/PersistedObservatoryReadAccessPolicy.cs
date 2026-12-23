@@ -45,7 +45,7 @@ sealed class PersistedObservatoryReadAccessPolicy : ILumaObservatoryReadAccessPo
 
         // The subject is issued by LumaCore after database-backed authentication.
         // Do not trust role claims: current authorization is re-read from persistence
-        // so removal of the admin assignment takes effect on the next request.
+        // so removal of the observer assignment takes effect on the next request.
         string? subject = principal.FindFirst("sub")?.Value;
         if (!long.TryParse(subject, NumberStyles.None, CultureInfo.InvariantCulture, out long userIdValue) ||
             userIdValue <= 0)
@@ -54,7 +54,7 @@ sealed class PersistedObservatoryReadAccessPolicy : ILumaObservatoryReadAccessPo
         }
 
         var userId = new LumaCore.Definitions.UserId(userIdValue);
-        bool isGlobalAdministrator = await mDbContext.UserRoles
+        bool hasObserverRole = await mDbContext.UserRoles
             .AsNoTracking()
             .AnyAsync(
                 assignment =>
@@ -64,7 +64,7 @@ sealed class PersistedObservatoryReadAccessPolicy : ILumaObservatoryReadAccessPo
                 cancellationToken)
             .ConfigureAwait(false);
 
-        if (!isGlobalAdministrator)
+        if (!hasObserverRole)
             throw new UnauthorizedAccessException("Observatory read access denied.");
     }
 }
