@@ -14,9 +14,11 @@ on:
       - 'src/LumaCore.Data/**'
       - 'src/LumaCore.Data.Tests/**'
       - 'src/LumaCore.Api.Tests/Features/Families/**'
+      - 'src/LumaCore.Api.Tests/Features/Universe/**'
       - 'src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj'
       - 'src/LumaCore.Api/Features/Families/**'
       - 'src/LumaCore.Api/Features/Universe/**'
+      - 'src/LumaCore.Definitions/**'
       - 'src/LumaCore.Api/Program.Pipeline.cs'
       - 'src/LumaCore.Api/Features/Auth/**'
       - 'src/LumaCore.Api.Tests/Features/Auth/**'
@@ -32,6 +34,9 @@ on:
       - 'src/LumaCore.Api.Tests/Features/Families/**'
       - 'src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj'
       - 'src/LumaCore.Api/Features/Families/**'
+      - 'src/LumaCore.Api/Features/Universe/**'
+      - 'src/LumaCore.Definitions/**'
+      - 'src/LumaCore.Api.Tests/Features/Universe/**'
       - 'src/LumaCore.Api/Features/Auth/**'
       - 'src/LumaCore.Api.Tests/Features/Auth/**'
       - 'src/Directory.Packages.props'
@@ -112,6 +117,6 @@ jobs:
       - name: Restore adapter authorization tests
         run: dotnet restore src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj
       - name: Run adapter authorization and family command policy tests
-        run: dotnet test src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj --no-restore --configuration Release --filter "FullyQualifiedName~LumaFamilyMemoryAuthorizationProviderTests|FullyQualifiedName~LumaUniverseFamilyCommandPolicyTests"
+        run: dotnet test src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj --no-restore --configuration Release --filter "FullyQualifiedName~LumaFamilyMemoryAuthorizationProviderTests|FullyQualifiedName~LumaUniverseFamilyCommandPolicyTests|FullyQualifiedName~PersistedObservatoryReadAccessPolicyTests"
       - name: Build API host with family Universe endpoints
         run: dotnet build src/LumaCore.Api/LumaCore.Api.csproj --configuration Release
