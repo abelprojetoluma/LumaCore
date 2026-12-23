@@ -39,6 +39,14 @@ public static class RoleDefinitions
 	public static readonly RoleDefinition Moderator = new("moderator", "Content moderation capabilities");
 
 	/// <summary>
+	/// Dedicated global permission to read the Multiverse Observatório Vivo. This role is seeded
+	/// without being assigned automatically; granting it requires an explicit trusted operator action.
+	/// </summary>
+	public static readonly RoleDefinition MultiverseObserver = new(
+		"multiverse_observer",
+		"Global read-only access to the Multiverse Observatório Vivo; does not grant world mutation rights");
+
+	/// <summary>
 	/// The complete set of default roles, intended for database seeding.
 	/// </summary>
 	/// <remarks>
@@ -49,6 +57,7 @@ public static class RoleDefinitions
 	[
 		Admin,
 		User,
-		Moderator
+		Moderator,
+		MultiverseObserver
 	];
 }
