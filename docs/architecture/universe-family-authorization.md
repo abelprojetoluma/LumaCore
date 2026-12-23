@@ -99,3 +99,22 @@ Family membership and family approval roles are not global Multiverse administra
 
 This boundary is a prerequisite for leaving the Observatório Vivo host integration in Draft. It records the security contract; it does not claim that global administrator persistence or the host implementation already exists.
 
+
+
+## Dedicated Multiverse Observatório Vivo read role
+
+The host implementation of `ILumaObservatoryReadAccessPolicy` checks the persisted
+`multiverse_observer` role assignment. The general `admin` role is deliberately
+insufficient: it grants broad LumaCore platform administration and must not implicitly
+grant global Multiverse visibility.
+
+The default-role seed creates the `multiverse_observer` role for provisioning, but
+does not assign it to any account. A trusted, separately audited operator workflow
+must grant or revoke the assignment. Until such a workflow exists and an assignment
+is explicitly persisted, Observatory reads remain denied.
+
+The role is read-only. It does not authorize world commands, dimension creation or
+deletion, portal manipulation, creature control, or changes to global rules. Those
+operations remain behind their separate proposal, simulation, approval, and audit
+boundaries. A client-supplied JWT role claim is never sufficient; the API re-reads
+the persisted assignment for each Observatory request.
