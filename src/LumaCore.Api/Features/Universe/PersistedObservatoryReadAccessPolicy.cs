@@ -1,3 +1,5 @@
+using System.Security.Claims;
+
 // Copyright (c) 2026 LumaCoreTech
 // SPDX-License-Identifier: MIT
 // Project: https://github.com/LumaCoreTech/LumaCore
