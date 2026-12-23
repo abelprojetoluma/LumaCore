@@ -15,7 +15,7 @@ namespace LumaCore.Api.Features.Universe;
 
 /// <summary>
 /// Enforces global Observatório Vivo read access using the authenticated HTTP
-/// principal and the persisted LumaCore system-role assignment.
+/// principal and the persisted, dedicated Multiverse observer role assignment.
 /// Family membership and caller-supplied role claims are never authorization proof.
 /// </summary>
 sealed class PersistedObservatoryReadAccessPolicy : ILumaObservatoryReadAccessPolicy
@@ -60,7 +60,7 @@ sealed class PersistedObservatoryReadAccessPolicy : ILumaObservatoryReadAccessPo
                 assignment =>
                     assignment.UserId == userId &&
                     assignment.Role != null &&
-                    assignment.Role.Name == RoleDefinitions.Admin.Name,
+                    assignment.Role.Name == RoleDefinitions.MultiverseObserver.Name,
                 cancellationToken)
             .ConfigureAwait(false);
 
