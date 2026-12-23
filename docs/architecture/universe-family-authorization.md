@@ -84,3 +84,18 @@ Constraints and service rules:
 - Existing world snapshots remain in the existing Luma.AI world store. The binding table stores the relationship, not a duplicate snapshot.
 - The first beta can use the existing SQLite world-store implementation on a single host. Multi-device synchronization/replication is a separate capability and must not be implied by SQLite alone.
 - Keep PR #34 in Draft and do not merge until API integration, migrations, approval flow, and all required tests pass.
+
+## Global Observatório Vivo authorization boundary
+
+Family membership and family approval roles are not global Multiverse administrator authority.
+
+- A valid `LumaFamilyContext`, including an active Owner or Adult membership, grants only the family-scoped capabilities explicitly defined by the family policy. It must never implicitly grant access to the global Observatório Vivo.
+- The global observatory read contract is `ILumaObservatoryReadAccessPolicy` in Luma.AI.Core. The API host must provide its implementation and derive the caller from the authenticated server request context.
+- The contract intentionally accepts no caller-supplied user ID, family ID, role, or administrator flag. The host implementation must fail closed when the authenticated principal cannot be mapped to a persisted, explicitly authorized global administrator.
+- Do not invent or assume a JWT role name, promote every family Owner/Adult, or treat a client-provided claim/parameter as proof of global authority. The authoritative global-administrator assignment and its lifecycle must be defined in LumaCore's persisted authorization model before the host policy is implemented.
+- If the persisted global-administrator source is absent, ambiguous, revoked, or unavailable, deny the observatory read. Do not fall back to family membership.
+- The host policy must be request-scoped and tested for anonymous callers, ordinary authenticated users, family Owners/Adults without global assignment, revoked/disabled administrators, and explicitly authorized administrators. Denial must occur before any dimension-catalog read.
+- This read permission does not authorize structural changes. Dimension creation, deletion, transformation, global rule changes, and other high-impact operations require a separate proposal, simulation, audit, and explicit administrator approval workflow. Missing approval is never consent.
+
+This boundary is a prerequisite for leaving the Observatório Vivo host integration in Draft. It records the security contract; it does not claim that global administrator persistence or the host implementation already exists.
+
