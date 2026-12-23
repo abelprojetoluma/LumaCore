@@ -77,17 +77,18 @@ static class EndpointMapping
                 "/dimensions",
                 async Task<IResult> (
                     string? continuationToken,
-                    int pageSize,
+                    int? pageSize,
                     LumaObservatoryQueryService queryService,
                     CancellationToken cancellationToken) =>
                 {
-                    if (pageSize is < 1 or > 200)
+                    int requestedPageSize = pageSize ?? 50;
+                    if (requestedPageSize is < 1 or > 200)
                         return Results.BadRequest(new { error = "pageSize must be between 1 and 200." });
 
                     try
                     {
                         LumaDimensionCatalogPage page = await queryService
-                            .ListDimensionsAsync(continuationToken, pageSize, cancellationToken)
+                            .ListDimensionsAsync(continuationToken, requestedPageSize, cancellationToken)
                             .ConfigureAwait(false);
                         return Results.Ok(page);
                     }
