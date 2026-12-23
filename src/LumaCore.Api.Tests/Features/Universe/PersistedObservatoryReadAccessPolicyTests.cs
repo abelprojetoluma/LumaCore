@@ -76,7 +76,8 @@ public sealed class PersistedObservatoryReadAccessPolicyTests
 
         var context = new DefaultHttpContext();
         context.User = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim("sub", user.Id.Value.ToString(CultureInfo.InvariantCulture))],
+            [new Claim("sub", user.Id.Value.ToString(CultureInfo.InvariantCulture)),
+            new Claim("role", "multiverse_observer")],
             "test-authentication"));
         var accessor = new HttpContextAccessor { HttpContext = context };
         var policy = new PersistedObservatoryReadAccessPolicy(accessor, db);
