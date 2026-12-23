@@ -96,6 +96,10 @@ static class EndpointMapping
                     {
                         return Results.Forbid();
                     }
+                    catch (ArgumentException)
+                    {
+                        return Results.BadRequest(new { error = "Invalid continuation token." });
+                    }
                 })
             .MapToApiVersion(ApiVersions.V1)
             .Produces<LumaDimensionCatalogPage>(StatusCodes.Status200OK)
