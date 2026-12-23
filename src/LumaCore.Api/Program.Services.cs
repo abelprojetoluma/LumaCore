@@ -20,6 +20,7 @@ using LumaCore.Api.Features.Universe;
 using LumaCore.BackgroundProcessing;
 using Luma.AI.Core.Contracts;
 using Luma.AI.Core.Memory;
+using Luma.AI.Core.Runtime;
 
 using LumaCore.Configuration;
 
@@ -87,6 +88,18 @@ public static partial class Program
 		builder.Services.AddHttpContextAccessor();
 		builder.Services.AddScoped<LumaCore.FamilyContracts.ILumaFamilyContextResolver, LumaFamilyContextResolver>();
 		builder.Services.AddScoped<ILumaObservatoryReadAccessPolicy, PersistedObservatoryReadAccessPolicy>();
+
+		// The Observatório Vivo catalog is durable and read-only at this API boundary.
+		// Its writer port is registered for trusted runtime workflows, never exposed as an HTTP endpoint.
+		string observatoryDatabasePath = builder.Configuration["Universe:ObservatoryDatabasePath"]
+			?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "observatory.db");
+		builder.Services.AddSingleton<SqliteLumaDimensionCatalog>(
+			_ => new SqliteLumaDimensionCatalog(observatoryDatabasePath));
+		builder.Services.AddSingleton<ILumaDimensionCatalog>(
+			serviceProvider => serviceProvider.GetRequiredService<SqliteLumaDimensionCatalog>());
+		builder.Services.AddSingleton<ILumaDimensionCatalogWriter>(
+			serviceProvider => serviceProvider.GetRequiredService<SqliteLumaDimensionCatalog>());
+		builder.Services.AddScoped<LumaObservatoryQueryService>();
 
 		// Register the durable Universe store as a process-wide, thread-safe SQLite service.
 		// World/family authorization is deliberately NOT handled by this singleton: it remains
