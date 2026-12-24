@@ -11,9 +11,17 @@ on:
       - 'NuGet.Config'
       - 'global.json'
       - 'src/LumaCore.LumaAIAdapter/**'
+      - 'src/LumaCore.Data/**'
+      - 'src/LumaCore.Data.Tests/**'
       - 'src/LumaCore.Api.Tests/Features/Families/**'
+      - 'src/LumaCore.Api.Tests/Features/Universe/**'
       - 'src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj'
       - 'src/LumaCore.Api/Features/Families/**'
+      - 'src/LumaCore.Api/Features/Universe/**'
+      - 'src/LumaCore.Api/Program.Services.cs'
+      - 'src/LumaCore.Api/Program.Services.cs'
+      - 'src/LumaCore.Definitions/**'
+      - 'src/LumaCore.Api/Program.Pipeline.cs'
       - 'src/LumaCore.Api/Features/Auth/**'
       - 'src/LumaCore.Api.Tests/Features/Auth/**'
       - 'src/Directory.Packages.props'
@@ -23,15 +31,22 @@ on:
       - 'NuGet.Config'
       - 'global.json'
       - 'src/LumaCore.LumaAIAdapter/**'
+      - 'src/LumaCore.Data/**'
+      - 'src/LumaCore.Data.Tests/**'
       - 'src/LumaCore.Api.Tests/Features/Families/**'
       - 'src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj'
       - 'src/LumaCore.Api/Features/Families/**'
+      - 'src/LumaCore.Api/Features/Universe/**'
+      - 'src/LumaCore.Api/Program.Services.cs'
+      - 'src/LumaCore.Definitions/**'
+      - 'src/LumaCore.Api.Tests/Features/Universe/**'
       - 'src/LumaCore.Api/Features/Auth/**'
       - 'src/LumaCore.Api.Tests/Features/Auth/**'
       - 'src/Directory.Packages.props'
       - '.github/workflows/luma-ai-family-context-adapter.yml'
   workflow_dispatch:
 
+# Validation jobs must never receive repository write permission.
 permissions:
   contents: read
   packages: read
@@ -51,6 +66,8 @@ jobs:
     steps:
       - name: Checkout LumaCore
         uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
       - name: Set up .NET 10
         uses: actions/setup-dotnet@v5
         with:
@@ -62,9 +79,47 @@ jobs:
         run: |
           dotnet list src/LumaCore.Api/LumaCore.Api.csproj package --include-transitive
           dotnet list src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj package --include-transitive
+      - name: Build data layer
+        run: dotnet build src/LumaCore.Data/LumaCore.Data.csproj --configuration Release
+      - name: Verify committed Universe family authorization migration
+        shell: bash
+        run: |
+          set -euo pipefail
+          migration_name="AddUniverseFamilyBindingsAndCommandApprovals"
+          migration_file="$(find src/LumaCore.Data/Migrations -maxdepth 1 -type f -name "*_${migration_name}.cs" ! -name "*.Designer.cs" -print -quit)"
+
+          if [ -z "${migration_file}" ]; then
+            echo "::error::Required EF migration is not committed. Generate and commit the migration and model snapshot in the PR branch."
+            exit 1
+          fi
+
+          dotnet tool install dotnet-ef --version 10.0.16 --tool-path ./.tools
+          ./.tools/dotnet-ef migrations has-pending-model-changes --project src/LumaCore.Data/LumaCore.Data.csproj --startup-project src/LumaCore.Data/LumaCore.Data.csproj
+      # Migration history assertions live in DatabaseInitializerTests.Helpers.cs;
+      # keep AllMigrationIds synchronized whenever a new migration is added.
+      - name: Run data layer tests
+        shell: bash
+        run: |
+          set +e
+          dotnet test src/LumaCore.Data.Tests/LumaCore.Data.Tests.csproj --configuration Release --logger "console;verbosity=detailed"
+          test_exit=$?
+          echo "::group::Data test result files"
+          find artifacts/bin/LumaCore.Data.Tests/release/TestResults -maxdepth 2 -type f -print -exec cat {} \; 2>/dev/null || true
+          echo "::endgroup::"
+          exit $test_exit
+      - name: Upload detailed data test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: luma-core-data-test-results
+          path: artifacts/bin/LumaCore.Data.Tests/release/TestResults/**
+          if-no-files-found: warn
+          retention-days: 7
       - name: Build adapter
         run: dotnet build src/LumaCore.LumaAIAdapter/LumaCore.LumaAIAdapter.csproj --no-restore --configuration Release
       - name: Restore adapter authorization tests
         run: dotnet restore src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj
       - name: Run adapter authorization and family command policy tests
-        run: dotnet test src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj --no-restore --configuration Release --filter "FullyQualifiedName~LumaFamilyMemoryAuthorizationProviderTests|FullyQualifiedName~LumaUniverseFamilyCommandPolicyTests"
+        run: dotnet test src/LumaCore.Api.Tests/LumaCore.Api.Tests.csproj --no-restore --configuration Release --filter "FullyQualifiedName~LumaFamilyMemoryAuthorizationProviderTests|FullyQualifiedName~LumaUniverseFamilyCommandPolicyTests|FullyQualifiedName~PersistedObservatoryReadAccessPolicyTests"
+      - name: Build API host with family Universe endpoints
+        run: dotnet build src/LumaCore.Api/LumaCore.Api.csproj --configuration Release

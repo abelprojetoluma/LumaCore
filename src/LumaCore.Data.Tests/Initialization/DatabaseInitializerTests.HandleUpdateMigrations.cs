@@ -1173,7 +1173,7 @@ public sealed partial class DatabaseInitializerTests
 			string shuttleId = await ReadShuttleIdAsync(backupPath);
 
 			// Write a checkpoint at the schema_cleanup phase so all phases execute. BaselineMigrationId
-			// must match the backup's migration level (full schema) because Phase 4 rebuilds the schema
+			// must match the backup's migration level (full schema, including the Universe family migration) because Phase 4 rebuilds the schema
 			// via MigrateAsync(baseline) and the import verifies that migration histories match exactly.
 			(AsyncServiceScope scope, LumaCoreDbContext dbContext) = harness.CreateScopedDbContext();
 			try
@@ -1181,7 +1181,7 @@ public sealed partial class DatabaseInitializerTests
 				await harness.Sut.WriteRestoreCheckpointAsync(
 					dbContext,
 					shuttleId,
-					FifthMigrationId,
+					SixthMigrationId,
 					CancellationToken.None);
 			}
 			finally

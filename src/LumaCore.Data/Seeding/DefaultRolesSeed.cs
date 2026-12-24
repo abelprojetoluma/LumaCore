@@ -38,10 +38,10 @@ public sealed class DefaultRolesSeed : ISeedDefinition
 	public string SeedId => "DefaultRoles";
 
 	/// <inheritdoc/>
-	public int Version => 1;
+	public int Version => 2;
 
 	/// <inheritdoc/>
-	public string Description => "Seeds the default user roles (admin, user, moderator)";
+	public string Description => "Seeds the default user roles (admin, user, moderator, multiverse_observer)";
 
 	/// <inheritdoc/>
 	public async Task ExecuteAsync(LumaCoreDbContext dbContext, CancellationToken cancellationToken)
