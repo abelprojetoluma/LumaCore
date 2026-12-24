@@ -1,0 +1,81 @@
+name: Verify both Luma.AI NuGet packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      package_version:
+        description: "Exact published version of both Luma.AI packages"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: verify-luma-ai-packages
+  cancel-in-progress: false
+
+jobs:
+  verify-both-packages:
+    name: Restore and compile Core plus Adapter
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      PACKAGE_VERSION: ${{ inputs.package_version }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - name: Validate package version
+        shell: bash
+        run: |
+          if [[ ! "$PACKAGE_VERSION" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid NuGet version: $PACKAGE_VERSION" >&2
+            exit 1
+          fi
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Configure GitHub Packages feed
+        shell: bash
+        run: |
+          dotnet nuget add source \\
+            "https://nuget.pkg.github.com/abelprojetoluma/index.json" \\
+            --name github-luma-packages \\
+            --username "${GITHUB_ACTOR}" \\
+            --password "${GITHUB_TOKEN}" \\
+            --store-password-in-clear-text
+
+      - name: Create isolated consumer project
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/luma-ai-package-probe"
+          cd "$RUNNER_TEMP/luma-ai-package-probe"
+          dotnet new classlib --framework net10.0 --no-restore
+
+      - name: Add Luma.AI.Core
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/luma-ai-package-probe"
+          dotnet add package Luma.AI.Core --version "$PACKAGE_VERSION" --source github-luma-packages
+
+      - name: Add LumaCore.LumaAIAdapter
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/luma-ai-package-probe"
+          dotnet add package LumaCore.LumaAIAdapter --version "$PACKAGE_VERSION" --source github-luma-packages
+
+      - name: Restore and compile independent consumer
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/luma-ai-package-probe"
+          dotnet restore --source github-luma-packages --source https://api.nuget.org/v3/index.json
+          dotnet build --configuration Release --no-restore
+
+      - name: Report verified package pair
+        run: echo "Successfully restored and compiled Luma.AI.Core and LumaCore.LumaAIAdapter $PACKAGE_VERSION from GitHub Packages."
