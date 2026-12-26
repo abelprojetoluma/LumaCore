@@ -63,6 +63,7 @@
 
 	<ItemGroup>
 		<!-- ASP.NET Core Packages -->
+		<PackageReference Include="Luma.AI.Core" />
 		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
 		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
 
@@ -74,8 +75,6 @@
 
 		<!-- API Versioning for Minimal APIs -->
 		<PackageReference Include="Asp.Versioning.Http" />
-
-		<!-- API Explorer for versioned OpenAPI document generation -->
 		<PackageReference Include="Asp.Versioning.Mvc.ApiExplorer" />
 
 		<!-- Native OpenAPI for .NET 10 -->
