@@ -51,18 +51,19 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\LumaCore.Api.Contracts\LumaCore.Api.Contracts.csproj" />
-		<ProjectReference Include="..\LumaCore.FamilyContracts\LumaCore.FamilyContracts.csproj" />
-		<ProjectReference Include="..\LumaCore.LumaAIAdapter\LumaCore.LumaAIAdapter.csproj" />
-		<ProjectReference Include="..\LumaCore.BackgroundProcessing\LumaCore.BackgroundProcessing.csproj" />
-		<ProjectReference Include="..\LumaCore.Configuration\LumaCore.Configuration.csproj" />
-		<ProjectReference Include="..\LumaCore.Core\LumaCore.Core.csproj" />
-		<ProjectReference Include="..\LumaCore.Data\LumaCore.Data.csproj" />
-		<ProjectReference Include="..\LumaCore.Ui.Web\LumaCore.Ui.Web.csproj" Condition="'$(IncludeBlazorUi)' == 'true'" />
+		<ProjectReference Include="..\\LumaCore.Api.Contracts\\LumaCore.Api.Contracts.csproj" />
+		<ProjectReference Include="..\\LumaCore.FamilyContracts\\LumaCore.FamilyContracts.csproj" />
+		<ProjectReference Include="..\\LumaCore.LumaAIAdapter\\LumaCore.LumaAIAdapter.csproj" />
+		<ProjectReference Include="..\\LumaCore.BackgroundProcessing\\LumaCore.BackgroundProcessing.csproj" />
+		<ProjectReference Include="..\\LumaCore.Configuration\\LumaCore.Configuration.csproj" />
+		<ProjectReference Include="..\\LumaCore.Core\\LumaCore.Core.csproj" />
+		<ProjectReference Include="..\\LumaCore.Data\\LumaCore.Data.csproj" />
+		<ProjectReference Include="..\\LumaCore.Ui.Web\\LumaCore.Ui.Web.csproj" Condition="'$(IncludeBlazorUi)' == 'true'" />
 	</ItemGroup>
 
 	<ItemGroup>
 		<!-- ASP.NET Core Packages -->
+		<PackageReference Include="Luma.AI.Core" />
 		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
 		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
 
@@ -105,7 +106,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<Folder Include="logs\" />
+		<Folder Include="logs\\" />
 	</ItemGroup>
 
 </Project>
