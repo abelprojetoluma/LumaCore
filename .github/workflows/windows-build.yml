@@ -4,14 +4,17 @@ on:
   push:
     branches: [ "main" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ "main", "integration/universe-policy-rebased-2026-12-21" ]
 
 permissions:
   contents: read
+  packages: read
 
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      NuGetPackageSourceCredentials_github-luma-ai: "Username=${{ github.actor }};Password=${{ secrets.LUMA_AI_PACKAGES_TOKEN || github.token }};ValidAuthenticationTypes=Basic"
 
     steps:
     - name: Checkout Repository
