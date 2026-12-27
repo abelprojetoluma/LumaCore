@@ -8,10 +8,13 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      NuGetPackageSourceCredentials_github-luma-ai: "Username=${{ github.actor }};Password=${{ secrets.LUMA_AI_PACKAGES_TOKEN || github.token }};ValidAuthenticationTypes=Basic"
 
     steps:
     - name: Checkout Repository
