@@ -26,6 +26,7 @@ on:
       - 'src/LumaCore.Api.Tests/Features/Auth/**'
       - 'src/Directory.Packages.props'
       - '.github/workflows/luma-ai-family-context-adapter.yml'
+      - 'src/LumaCore.Api/LumaCore.Api.csproj'
   pull_request:
     paths:
       - 'NuGet.Config'
@@ -44,6 +45,7 @@ on:
       - 'src/LumaCore.Api.Tests/Features/Auth/**'
       - 'src/Directory.Packages.props'
       - '.github/workflows/luma-ai-family-context-adapter.yml'
+      - 'src/LumaCore.Api/LumaCore.Api.csproj'
   workflow_dispatch:
 
 # Validation jobs must never receive repository write permission.
