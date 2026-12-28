@@ -28,7 +28,7 @@ interface IUserAuthenticationService
 	/// <param name="password">The password to validate.</param>
 	/// <param name="cancellationToken">A token to cancel the operation.</param>
 	/// <returns>
-	/// An <see cref="AuthenticatedUser"/> with the canonical username and assigned roles if the credentials are
+	/// An <see cref="AuthenticatedUser"/> with a stable subject, canonical username, and assigned roles if the credentials are
 	/// valid; otherwise, <see langword="null"/>.
 	/// </returns>
 	Task<AuthenticatedUser?> AuthenticateAsync(
