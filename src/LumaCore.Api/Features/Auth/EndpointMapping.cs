@@ -64,8 +64,9 @@ static class EndpointMapping
 	///     </list>
 	///     <para>
 	///     The <c>/auth/login</c> endpoint delegates credential validation to <see cref="IUserAuthenticationService"/>.
-	///     The current default implementation uses a single built-in bootstrap account; this will be replaced by a
-	///     database-backed user store once persistent user management is available.
+	///     The default implementation validates credentials against the persistent user store and returns the
+	///     immutable database user identifier as the JWT subject. Family membership authorization is a separate
+	///     server-side concern and is not established by this login endpoint.
 	///     </para>
 	///     <para>
 	///     This feature is designed to be mounted on a route group (typically <c>/api/v{version}</c>) and maps its
@@ -90,10 +91,8 @@ static class EndpointMapping
 		//
 		//   - POST /api/v1/auth/login
 		//     Issues a short-lived JWT access token after validating credentials
-		//     against the registered IUserAuthenticationService. The current
-		//     default implementation uses a built-in bootstrap account; this
-		//     will be replaced by a database-backed user store once persistent
-		//     user management is available.
+		//     against the registered IUserAuthenticationService. The default implementation validates credentials against the persistent
+		//     user store and uses the immutable database user identifier as JWT subject.
 		//     When cookie transport is enabled, an HttpOnly cookie is set in
 		//     addition to returning the token in the JSON response body.
 		//
