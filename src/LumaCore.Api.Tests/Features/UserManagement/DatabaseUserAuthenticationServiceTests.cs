@@ -4,6 +4,7 @@
 
 using System.Reflection;
 
+using LumaCore.Api.Features.UserManagement;
 using LumaCore.Core.Cryptography;
 using LumaCore.Data.Entities;
 using LumaCore.Data.Services;
