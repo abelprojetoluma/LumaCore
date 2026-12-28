@@ -132,10 +132,14 @@ public sealed partial class AuthIntegrationTests
 		/// <param name="cookieName">
 		/// The cookie name used when <paramref name="cookieEnabled"/> is <see langword="true"/>.
 		/// </param>
+		/// <param name="authenticationService">
+		/// Optional authentication service override for tests that need a stable subject distinct from the username.
+		/// </param>
 		/// <returns>A disposable harness ready for HTTP requests.</returns>
 		public static async Task<TestHarness> CreateAsync(
-			bool   cookieEnabled = false,
-			string cookieName    = "lumacore-token")
+			bool                         cookieEnabled = false,
+			string                       cookieName    = "lumacore-token",
+			IUserAuthenticationService?  authenticationService = null)
 		{
 			// SQLite in-memory connection — kept open for the lifetime of the harness.
 			var connection = new SqliteConnection("Data Source=:memory:");
@@ -170,9 +174,16 @@ public sealed partial class AuthIntegrationTests
 			// In-memory user authentication for test isolation — completely decoupled from
 			// production credentials. The test harness seeds its own users via the constants
 			// at the top of this class (TestUsername, TestPassword, TestRole).
-			var userService = new InMemoryUserAuthenticationService();
-			userService.AddUser(TestUsername, TestPassword, TestRole);
-			builder.Services.AddSingleton<IUserAuthenticationService>(userService);
+			if (authenticationService is null)
+			{
+				var userService = new InMemoryUserAuthenticationService();
+				userService.AddUser(TestUsername, TestPassword, TestRole);
+				builder.Services.AddSingleton<IUserAuthenticationService>(userService);
+			}
+			else
+			{
+				builder.Services.AddSingleton(authenticationService);
+			}
 
 			// FakeTimeProvider makes token timestamps deterministic and enables future expiry tests
 			// via Advance(). Same starting point as TokenRevocationServiceTests.TestHarness.
