@@ -132,6 +132,9 @@ public sealed partial class AuthIntegrationTests
 		/// <param name="cookieName">
 		/// The cookie name used when <paramref name="cookieEnabled"/> is <see langword="true"/>.
 		/// </param>
+		/// <param name="authenticationService">
+		/// Optional authentication service override for tests that need a stable subject distinct from the username.
+		/// </param>
 		/// <returns>A disposable harness ready for HTTP requests.</returns>
 		public static async Task<TestHarness> CreateAsync(
 			bool                         cookieEnabled = false,
