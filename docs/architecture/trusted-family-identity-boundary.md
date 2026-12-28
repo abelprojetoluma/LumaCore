@@ -6,7 +6,7 @@ Architecture contract only. This document does not implement persistent accounts
 
 ## Why this boundary is required
 
-The current authentication flow validates credentials through `IUserAuthenticationService`, whose current registered implementation is `InMemoryUserAuthenticationService`. The resulting `AuthenticatedUser` contains a username and roles. The login endpoint uses that username as the JWT subject. There is no persistent user identifier or server-side family-membership resolver in this flow.
+The repository already contains persistent user data structures: `UserEntity` has an internal `UserId`, and its linked `ParticipantEntity` has a stable public GUID. The data layer also exposes user lookup and creation operations, including a password-hash field. However, the currently registered login implementation is still `InMemoryUserAuthenticationService`; `AuthenticatedUser` carries only username and roles, the login endpoint places the username in JWT `sub`, and the self-service user endpoint resolves the database account by the mutable name claim. No server-side family-membership resolver was found.
 
 The Universe session application service must therefore not treat a username as a durable user key, and must not accept a client-supplied family identifier as proof of membership.
 
@@ -57,4 +57,4 @@ The current in-memory bootstrap authentication implementation is suitable only a
 
 ## Explicit non-goal
 
-This contract does not create family accounts, invent family IDs, or enable production access yet. The bridge remains unavailable until persistent identity and family-membership resolution are implemented and tested.
+This contract does not create family accounts, invent family IDs, or enable production access yet. The bridge remains unavailable until the existing persistent user store is wired into login, JWT subjects resolve to a stable account identifier, and family-membership resolution is implemented and tested.
